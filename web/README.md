@@ -86,6 +86,28 @@ Any MapLibre-compatible style URL works. The key is visible to anyone who can lo
 the page, so use a domain-restricted key. The footer prints exactly what is
 configured, so keep `providerName` / `licenceText` truthful.
 
+#### Satellite / terrain base map for Karta
+
+The weather layers in Karta read best over imagery. Either make the whole
+dashboard use MapTiler's hybrid style (imagery + roads + labels):
+
+```js
+map: {
+  styleUrl: "https://api.maptiler.com/maps/hybrid/style.json",   // or .../maps/satellite/style.json
+  apiKey: "YOUR_MAPTILER_KEY",
+  providerName: "MapTiler Satellite Hybrid",
+  licenceText: "(c) MapTiler (c) OpenStreetMap contributors",
+  requiresOsmCredit: true,
+}
+```
+
+or keep your street style everywhere else and set only
+`darkStyleUrl: "https://api.maptiler.com/maps/hybrid/style.json"` — Karta uses
+that one, with the same `apiKey` appended. Isobar and isotherm number labels
+need a style with glyphs (all MapTiler styles have them); without glyphs the
+lines are drawn unlabelled. If the style fails to load, Karta says so and draws
+the layers on a plain dark background.
+
 #### Using a Mapbox style with MapLibre
 
 The code loads a MapLibre style and does NOT embed the Mapbox GL SDK. If the team

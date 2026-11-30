@@ -99,6 +99,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; }
   display: flex; align-items: center; gap: 12px;
   background: var(--panel); border-bottom: 1px solid var(--border);
   padding: 0 12px; height: 44px; flex: 0 0 auto;
+  min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
 }
 .brand { display: flex; flex-direction: column; line-height: 1.1; }
 .brand b { font-size: 14px; letter-spacing: 0.04em; }

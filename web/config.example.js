@@ -29,6 +29,20 @@ window.RWI_CONFIG = {
    *   licenceText:  "(c) MapTiler (c) OpenStreetMap contributors",
    *   requiresOsmCredit: true,
    *
+   * MapTiler Satellite Hybrid (terrain imagery + roads/labels; best under the
+   * Karta weather layers). Plain imagery: ".../maps/satellite/style.json".
+   *   styleUrl:  "https://api.maptiler.com/maps/hybrid/style.json",
+   *   apiKey:    "YOUR_MAPTILER_KEY",
+   *   apiKeyParam: "key",
+   *   providerName: "MapTiler Satellite Hybrid",
+   *   licenceText:  "(c) MapTiler (c) OpenStreetMap contributors",
+   *   requiresOsmCredit: true,
+   *
+   * darkStyleUrl (optional): style used only by the Karta view. Without it
+   * Karta uses styleUrl (or OpenFreeMap dark when styleUrl is OpenFreeMap).
+   * The apiKey is appended to it the same way as to styleUrl.
+   *   darkStyleUrl: "https://api.maptiler.com/maps/hybrid/style.json",
+   *
    * Mapbox (via MapLibre, no Mapbox SDK):
    *   styleUrl:  "https://api.mapbox.com/styles/v1/mapbox/streets-v12",
    *   apiKey:    "YOUR_MAPBOX_PK_TOKEN",       // pk.*, URL-referrer restricted

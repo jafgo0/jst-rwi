@@ -317,6 +317,13 @@ export const api = {
   /** Latest Himawari-9 cloud-index field around a point (GET /api/satellite/field). */
   satelliteField: ({ lat, lon, regionKm, cells }) =>
     request("/api/satellite/field", { params: { lat, lon, region_km: regionKm, cells }, timeoutMs: 60000 }),
+  /** One server-rendered map layer (GET /api/map/layer): PNG + legend + isobars/isotherms. variable: cloud|ghi|wind|temperature. */
+  mapLayer: ({ model, variable, validTime, routeId, stepDeg }) =>
+    request("/api/map/layer", { params: { model, variable, valid_time: validTime, route_id: routeId, step_deg: stepDeg }, timeoutMs: 60000 }),
+  /** NASA FIRMS hotspots near the route (GET /api/map/fires). Satellite detections, unvalidated. */
+  mapFires: ({ routeId }) => request("/api/map/fires", { params: { route_id: routeId }, timeoutMs: 60000 }),
+  /** Cold-front passage outlook per control stop (GET /api/v1/fronts, ADR 0012). stops: comma-separated names. */
+  fronts: ({ stops, hours }) => request("/api/v1/fronts", { params: { stops, hours }, timeoutMs: 90000 }),
 
   /** BWSC-2025 route-point GHI bias against BoM-anchored SILO. @returns {Promise<Object>} */
   ghiBias: ({ lat, lon, elev }) =>
@@ -377,6 +384,7 @@ export const ENDPOINTS = [
   "GET /api/health", "GET /api/state", "POST /api/state/position", "POST /api/state/time",
   "GET /api/solar/position", "GET /api/solar/day", "GET /api/solar/clearsky/day",
   "GET /api/weather/forecast", "GET /api/weather/observable", "GET /api/weather/observations", "GET /api/forecast/archive", "GET /api/forecast/verification", "GET /api/forecast/ensemble", "GET /api/forecast/models", "POST /api/forecast/capture", "GET /api/ml/bands",
+  "GET /api/map/grid", "GET /api/map/layer", "GET /api/map/fires", "GET /api/satellite/field", "GET /api/v1/fronts",
   "GET /api/route", "GET /api/route/{id}/geojson", "GET /api/route/{id}/progress", "GET /api/route/{id}/trajectory", "GET /api/route/{id}/weather",
   "GET /api/energy/forecast", "GET /api/regulations", "GET /api/alerts",
   "GET /api/meteorologist/morning-briefing", "GET /api/meteorologist/risk-ahead", "GET /api/meteorologist/forecast-reliability", "POST /api/meteorologist/ask",
