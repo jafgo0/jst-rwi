@@ -191,6 +191,19 @@ export async function loadTrajectory(force = false) {
   ]);
 }
 
+/** The next 3 h along the route in 15-min steps, with modelled array power per point (Race view). */
+export async function loadRaceAhead(force = false) {
+  loadProgress();
+  const dr = displayRoute();
+  const ep = "GET /api/route/{id}/weather?step_minutes=15&include_power=true";
+  if (!dr) { block("raceAhead", "no route available from GET /api/route", ep); return; }
+  const sd = startDistance();
+  if (sd.m === null) { block("raceAhead", "route progress is unknown (state.route_distance_m is null) and no start distance was entered", ep); return; }
+  const args = { speedKmh: session.speedKmh, startDistanceM: Math.round(sd.m), hours: 3, stepMinutes: 15, includePower: true };
+  const pk = `${dr.id}|${args.speedKmh}|${args.startDistanceM}|${timeKey()}`;
+  return load("raceAhead", { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: pk, ttlMs: 120000, force }, () => api.routeWeather(dr.id, args));
+}
+
 export async function loadEnergy(force = false) {
   const p = activePoint();
   if (!p) { block("energy", NO_POS, "GET /api/energy/forecast"); return; }

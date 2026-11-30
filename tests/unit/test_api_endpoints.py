@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Iterator
 from typing import Any
 
@@ -730,3 +731,63 @@ def test_route_weather_window_follows_the_selected_time(
     assert len(samples) > 0
     first_eta = datetime.fromisoformat(samples[0]["trajectory_point"]["eta_utc"])
     assert first_eta >= selected
+
+
+def test_route_weather_step_minutes_and_power_follow_the_trajectory(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """step_minutes sets the sample cadence; include_power models the array at
+    each sample's own position and ETA, one estimate per usable sample."""
+    import types
+    from datetime import UTC, datetime, timedelta
+
+    from rwi.contracts import WeatherSeries, WeatherStep
+    from rwi.core.provenance import DataKind, Provenance, measured
+
+    async def fetch(_providers: Any, point: Any, window: Any, _vars: Any, *, kind: Any) -> Any:
+        steps = []
+        t = window.start_utc.replace(minute=0, second=0, microsecond=0)
+        while t <= window.end_utc + timedelta(hours=1):
+            prov = Provenance(
+                provider="stub", dataset="forecast", kind=DataKind.FORECAST,
+                retrieved_at_utc=datetime.now(UTC), valid_time_utc=t, point=point,
+            )
+            steps.append(WeatherStep(valid_time_utc=t, values={
+                "temperature_2m": measured("temperature_2m", 30.0, prov),
+                "ghi": measured("ghi", 600.0, prov),
+            }))
+            t += timedelta(hours=1)
+        return WeatherSeries(
+            point=point, requested_point=point, provider="stub", dataset="forecast",
+            kind=DataKind.FORECAST, retrieved_at_utc=datetime.now(UTC),
+            temporal_resolution_s=3600.0, steps=steps,
+        )
+
+    stub = types.ModuleType("rwi.providers.registry")
+    stub.available_providers = lambda _s: {"stub": object()}  # type: ignore[attr-defined]
+    stub.fetch_with_fallback = fetch  # type: ignore[attr-defined]
+    real_import = capability._try_import
+    monkeypatch.setattr(
+        capability, "_try_import",
+        lambda name: stub if name == "rwi.providers.registry" else real_import(name),
+    )
+    route_id = client.get("/api/route").json()[0]["id"]
+    params: dict[str, Any] = {"hours": 3, "start_distance_m": 0, "speed_kmh": 80}
+
+    plain = client.get(f"/api/route/{route_id}/weather", params=params)
+    assert plain.status_code == 200, plain.text
+    assert plain.json()["power"] == []
+
+    response = client.get(
+        f"/api/route/{route_id}/weather",
+        params={**params, "step_minutes": 15, "include_power": "true"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    samples = body["forecast"]["samples"]
+    assert 2 < len(samples) <= 12
+    etas = [datetime.fromisoformat(s["trajectory_point"]["eta_utc"]) for s in samples]
+    gaps = {round((b - a).total_seconds() / 60) for a, b in itertools.pairwise(etas)}
+    assert gaps == {15}
+    power_times = [datetime.fromisoformat(p["time_utc"]) for p in body["power"]]
+    assert power_times == etas

@@ -16,7 +16,7 @@
  */
 import { h, replace } from "../dom.js";
 import { api } from "../api.js";
-import { cfg, mapStyleUrl, prefs } from "../settings.js";
+import { cfg, darkMapStyleUrl, prefs } from "../settings.js";
 import { DASH, compass, fmtDistanceKm, fmtLocal, fmtNum, fmtUtc, nowMs, toMs } from "../format.js";
 import { res, activePoint, activeState, displayRoute, controlStops, vehicleTimezone, routeProgress, signature, effectiveTimeMs, noteForecastRun } from "../store.js";
 import { loadRoutes, loadRouteGeojson, loadTrajectory, loadAlerts } from "../loaders.js";
@@ -266,7 +266,7 @@ export function create(root) {
   if (!ML) {
     mapDiv.append(stateBox("error", "Kartbiblioteket laddades inte", "MapLibre GL JS 4.7.1 saknas i vendor/."));
   } else {
-    map = new ML.Map({ container: mapDiv, style: darkStyleUrl(), center: [0, 0], zoom: 1, attributionControl: { compact: true }, hash: false });
+    map = new ML.Map({ container: mapDiv, style: darkMapStyleUrl(), center: [0, 0], zoom: 1, attributionControl: { compact: true }, hash: false });
     // [0,0] zoom 1 is a world view, not a position; the view fits the route once it loads.
     /** @type {any} */ (window).__rwiMap = map;
     resizeObs = new ResizeObserver(() => map.resize());
@@ -289,17 +289,6 @@ export function create(root) {
     canvas?.setAttribute("tabindex", "0");
     canvas?.setAttribute("aria-label", "Väderkarta. Piltangenter panorerar, plus och minus zoomar.");
     styleTimer = setTimeout(() => { if (!loaded && !styleFallback) fallbackStyle("stilen laddades inte inom 25 s"); }, 25000);
-  }
-
-  function darkStyleUrl() {
-    const d = cfg.map.darkStyleUrl;
-    if (d) {
-      const k = cfg.map.apiKey, p = cfg.map.apiKeyParam || "key";
-      if (!k || new URL(d, location.href).searchParams.has(p)) return d;
-      return `${d}${d.includes("?") ? "&" : "?"}${encodeURIComponent(p)}=${encodeURIComponent(k)}`;
-    }
-    if (/openfreemap\.org/.test(cfg.map.styleUrl || "")) return "https://tiles.openfreemap.org/styles/dark";
-    return mapStyleUrl();
   }
 
   function fallbackStyle(reason) {

@@ -18,10 +18,12 @@ from rwi.api.deps import RouteRepository, get_route_repository
 from rwi.api.integration import (
     MAX_TRAJECTORY_SAMPLES,
     ROUTE_WEATHER_VARIABLES,
+    power_estimates_along_trajectory,
     trajectory_weather,
 )
 from rwi.config import Settings, get_settings
 from rwi.contracts import (
+    PowerEstimate,
     Route,
     RouteProjection,
     RouteWeatherForecast,
@@ -167,6 +169,7 @@ def _build_trajectory(
     start_distance_m: float | None,
     hours: float,
     store: StateStore,
+    step_minutes: float | None = None,
 ) -> Any:
     build: Any = require_attr(
         "rwi.route.trajectory", "build_trajectory", capability="trajectory projection"
@@ -184,7 +187,10 @@ def _build_trajectory(
         else:
             start = 0.0
     speed_mps = kmh_to_ms(speed_kmh)
-    spacing = max(5_000.0, speed_mps * 3600.0)
+    # One point per hour of travel by default; step_minutes asks for a finer
+    # cadence. The 5 km floor stays: finer than that is below the model grid.
+    step_s = step_minutes * 60.0 if step_minutes is not None else 3600.0
+    spacing = max(5_000.0, speed_mps * step_s)
     return build(
         route,
         start_distance_m=max(0.0, min(start, route.total_distance_m)),
@@ -228,6 +234,12 @@ class RouteWeatherResponse(BaseModel):
     forecast: RouteWeatherForecast
     local_arrival_times: list[str]
     notes: list[str] = Field(default_factory=list)
+    power: list[PowerEstimate] = Field(
+        default_factory=list,
+        description="modelled array power at each sample's own position and ETA "
+        "(only with include_power=true; points without usable irradiance are absent)",
+    )
+    power_notes: list[str] = Field(default_factory=list)
 
 
 @router.get("/{route_id}/weather", response_model=RouteWeatherResponse)
@@ -239,6 +251,10 @@ async def read_route_weather(
     speed_kmh: Annotated[float, Query(gt=0.0, le=130.0)] = 80.0,
     start_distance_m: Annotated[float | None, Query(ge=0.0)] = None,
     hours: Annotated[float, Query(gt=0.0, le=240.0)] = 24.0,
+    step_minutes: Annotated[
+        float | None, Query(ge=5.0, le=180.0, description="trajectory cadence; default 60")
+    ] = None,
+    include_power: bool = False,
 ) -> Any:
     """Forecast weather at each predicted position, valid at its predicted ETA.
 
@@ -251,7 +267,12 @@ async def read_route_weather(
     )
     route = repo.get(route_id)
     trajectory = _build_trajectory(
-        route, speed_kmh=speed_kmh, start_distance_m=start_distance_m, hours=hours, store=store
+        route,
+        speed_kmh=speed_kmh,
+        start_distance_m=start_distance_m,
+        hours=hours,
+        store=store,
+        step_minutes=step_minutes,
     )
     now = utc_now()
     # The trajectory starts at the selected (effective) time, so the horizon must too;
@@ -268,6 +289,10 @@ async def read_route_weather(
         trajectory, providers, variables=ROUTE_WEATHER_VARIABLES
     )
     usable = [s for s in samples if s is not None]
+    power: list[Any] = []
+    power_notes: list[str] = []
+    if include_power:
+        power, power_notes = power_estimates_along_trajectory(trajectory, samples)
     forecast = RouteWeatherForecast(
         route_id=route_id,
         generated_at_utc=now,
@@ -278,6 +303,7 @@ async def read_route_weather(
             "sampled_points": len(usable),
             "requested_points": len(samples),
             "max_samples": MAX_TRAJECTORY_SAMPLES,
+            "step_minutes": step_minutes if step_minutes is not None else 60.0,
             "trajectory_assumptions": str(trajectory.assumptions),
         },
     )
@@ -288,4 +314,6 @@ async def read_route_weather(
             for s in usable
         ],
         notes=notes,
+        power=power,
+        power_notes=power_notes,
     )

@@ -2255,6 +2255,18 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "power": {
+            "items": {
+              "$ref": "#/components/schemas/PowerEstimate"
+            },
+            "type": "array"
+          },
+          "power_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -4579,6 +4591,32 @@
               "exclusiveMinimum": 0.0,
               "maximum": 240.0,
               "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "step_minutes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 180.0,
+                  "minimum": 5.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_power",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],

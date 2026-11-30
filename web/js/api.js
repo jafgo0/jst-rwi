@@ -347,9 +347,11 @@ export const api = {
    * At most 12 route points are sampled per request (documented, by design).
    * @returns {Promise<RouteWeatherForecast & {local_arrival_times:string[], notes:string[]}>}
    */
-  routeWeather: async (id, { speedKmh, startDistanceM, hours }) => {
-    const r = await request(`/api/route/${encodeURIComponent(id)}/weather`, { params: { speed_kmh: speedKmh, start_distance_m: startDistanceM, hours } });
-    return { ...r.forecast, local_arrival_times: r.local_arrival_times ?? [], notes: r.notes ?? [] };
+  routeWeather: async (id, { speedKmh, startDistanceM, hours, stepMinutes, includePower }) => {
+    const r = await request(`/api/route/${encodeURIComponent(id)}/weather`, {
+      params: { speed_kmh: speedKmh, start_distance_m: startDistanceM, hours, step_minutes: stepMinutes, include_power: includePower ? "true" : undefined },
+    });
+    return { ...r.forecast, local_arrival_times: r.local_arrival_times ?? [], notes: r.notes ?? [], power: r.power ?? [], powerNotes: r.power_notes ?? [] };
   },
 
   /** @returns {Promise<{power:PowerEstimate[], energy:(EnergyEstimate|null), array:object, notes:string[], weatherProvider:string, weatherKind:string}>} */

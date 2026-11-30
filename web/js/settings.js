@@ -55,6 +55,18 @@ export function mapStyleUrl() {
   return `${m.styleUrl}${sep}${encodeURIComponent(m.apiKeyParam || "key")}=${encodeURIComponent(m.apiKey)}`;
 }
 
+/** Dark basemap style: cfg.map.darkStyleUrl (key appended), OpenFreeMap dark, else the default style. */
+export function darkMapStyleUrl() {
+  const d = cfg.map.darkStyleUrl;
+  if (d) {
+    const k = cfg.map.apiKey, p = cfg.map.apiKeyParam || "key";
+    if (!k || new URL(d, location.href).searchParams.has(p)) return d;
+    return `${d}${d.includes("?") ? "&" : "?"}${encodeURIComponent(p)}=${encodeURIComponent(k)}`;
+  }
+  if (/openfreemap\.org/.test(cfg.map.styleUrl || "")) return "https://tiles.openfreemap.org/styles/dark";
+  return mapStyleUrl();
+}
+
 /** localStorage helpers that never throw. */
 export const prefs = {
   get(key, fallback = null) {
