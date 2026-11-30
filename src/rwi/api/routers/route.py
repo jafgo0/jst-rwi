@@ -17,6 +17,7 @@ from rwi.api.capability import require_attr
 from rwi.api.deps import RouteRepository, get_route_repository
 from rwi.api.integration import (
     MAX_TRAJECTORY_SAMPLES,
+    ROUTE_TABLE_MAX_SAMPLES,
     ROUTE_WEATHER_VARIABLES,
     power_estimates_along_trajectory,
     trajectory_weather,
@@ -32,6 +33,7 @@ from rwi.contracts import (
 from rwi.core.state import StateStore, get_state_store
 from rwi.core.timebase import to_local, utc_now
 from rwi.core.units import kmh_to_ms
+from rwi.route.bwsc import BWSC_DAILY_WINDOW_EVENT_TIME
 
 router = APIRouter(prefix="/api/route", tags=["route"])
 
@@ -170,6 +172,8 @@ def _build_trajectory(
     hours: float,
     store: StateStore,
     step_minutes: float | None = None,
+    spacing_km: float | None = None,
+    driving_window: bool = False,
 ) -> Any:
     build: Any = require_attr(
         "rwi.route.trajectory", "build_trajectory", capability="trajectory projection"
@@ -189,14 +193,18 @@ def _build_trajectory(
     speed_mps = kmh_to_ms(speed_kmh)
     # One point per hour of travel by default; step_minutes asks for a finer
     # cadence. The 5 km floor stays: finer than that is below the model grid.
+    # spacing_km asks for fixed distance columns instead (the route table).
     step_s = step_minutes * 60.0 if step_minutes is not None else 3600.0
-    spacing = max(5_000.0, speed_mps * step_s)
+    spacing = spacing_km * 1000.0 if spacing_km is not None else speed_mps * step_s
     return build(
         route,
         start_distance_m=max(0.0, min(start, route.total_distance_m)),
         start_time_utc=store.state.effective_time(utc_now()),
         speed_mps=speed_mps,
-        sample_spacing_m=spacing,
+        sample_spacing_m=max(5_000.0, spacing),
+        # BWSC driving window (08:00-17:00 event time, clauses 3.21.1-2 / 3.27.9):
+        # outside it the car stands still, so ETAs skip the night.
+        daily_window_local=BWSC_DAILY_WINDOW_EVENT_TIME if driving_window else None,
     )
 
 
@@ -255,6 +263,20 @@ async def read_route_weather(
         float | None, Query(ge=5.0, le=180.0, description="trajectory cadence; default 60")
     ] = None,
     include_power: bool = False,
+    spacing_km: Annotated[
+        float | None,
+        Query(ge=5.0, le=200.0, description="fixed sample spacing in km; overrides step_minutes"),
+    ] = None,
+    distance_km: Annotated[
+        float | None,
+        Query(gt=0.0, le=3100.0, description="also cut the samples this far ahead of the start"),
+    ] = None,
+    driving_window: Annotated[
+        bool, Query(description="stop outside the BWSC 08:00-17:00 driving window (event time)")
+    ] = False,
+    max_samples: Annotated[
+        int, Query(ge=1, le=ROUTE_TABLE_MAX_SAMPLES, description="provider calls per request")
+    ] = MAX_TRAJECTORY_SAMPLES,
 ) -> Any:
     """Forecast weather at each predicted position, valid at its predicted ETA.
 
@@ -273,15 +295,20 @@ async def read_route_weather(
         hours=hours,
         store=store,
         step_minutes=step_minutes,
+        spacing_km=spacing_km,
+        driving_window=driving_window,
     )
     now = utc_now()
     # The trajectory starts at the selected (effective) time, so the horizon must too;
     # anchoring it to the wall clock dropped every sample once a later time was selected.
     horizon = store.state.effective_time(now) + timedelta(hours=hours)
     points = [p for p in trajectory.points if p.eta_utc <= horizon]
-    if len(points) > MAX_TRAJECTORY_SAMPLES:
-        stride = max(1, len(points) // MAX_TRAJECTORY_SAMPLES)
-        points = points[::stride][:MAX_TRAJECTORY_SAMPLES]
+    if distance_km is not None and points:
+        reach = points[0].distance_m + distance_km * 1000.0 + 1.0
+        points = [p for p in points if p.distance_m <= reach]
+    if len(points) > max_samples:
+        stride = max(1, len(points) // max_samples)
+        points = points[::stride][:max_samples]
     trajectory = trajectory.model_copy(update={"points": points})
 
     providers = available(settings)
@@ -302,8 +329,11 @@ async def read_route_weather(
             "speed_kmh": speed_kmh,
             "sampled_points": len(usable),
             "requested_points": len(samples),
-            "max_samples": MAX_TRAJECTORY_SAMPLES,
+            "max_samples": max_samples,
             "step_minutes": step_minutes if step_minutes is not None else 60.0,
+            "spacing_km": spacing_km if spacing_km is not None else "from step_minutes",
+            "distance_km": distance_km if distance_km is not None else "none",
+            "driving_window": "bwsc_08_17_event_time" if driving_window else "none",
             "trajectory_assumptions": str(trajectory.assumptions),
         },
     )

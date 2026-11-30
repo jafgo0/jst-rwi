@@ -204,6 +204,19 @@ export async function loadRaceAhead(force = false) {
   return load("raceAhead", { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: pk, ttlMs: 120000, force }, () => api.routeWeather(dr.id, args));
 }
 
+/** 960 km ahead in 40 km columns, BWSC 08:00-17:00 driving window (night skipped), control stops included (Rutt view). */
+export async function loadRouteTable(force = false) {
+  loadProgress();
+  const dr = displayRoute();
+  const ep = "GET /api/route/{id}/weather?spacing_km=40&distance_km=960&driving_window=true";
+  if (!dr) { block("routeTable", "no route available from GET /api/route", ep); return; }
+  const sd = startDistance();
+  if (sd.m === null) { block("routeTable", "route progress is unknown (state.route_distance_m is null) and no start distance was entered", ep); return; }
+  const args = { speedKmh: session.speedKmh, startDistanceM: Math.round(sd.m), hours: 96, spacingKm: 40, distanceKm: 960, drivingWindow: true, maxSamples: 32 };
+  const pk = `${dr.id}|${args.speedKmh}|${args.startDistanceM}|${timeKey()}`;
+  return load("routeTable", { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: pk, ttlMs: 300000, force }, () => api.routeWeather(dr.id, args));
+}
+
 export async function loadEnergy(force = false) {
   const p = activePoint();
   if (!p) { block("energy", NO_POS, "GET /api/energy/forecast"); return; }

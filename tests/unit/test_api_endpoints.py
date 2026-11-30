@@ -791,3 +791,62 @@ def test_route_weather_step_minutes_and_power_follow_the_trajectory(
     assert gaps == {15}
     power_times = [datetime.fromisoformat(p["time_utc"]) for p in body["power"]]
     assert power_times == etas
+
+
+def test_route_weather_distance_columns_skip_the_night(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """spacing_km + distance_km + driving_window: the route table's 40 km columns
+    over 960 km, every moving sample inside the BWSC 08:00-17:00 window (ACST)."""
+    import types
+    from datetime import UTC, datetime, time, timedelta, timezone
+
+    from rwi.contracts import WeatherSeries, WeatherStep
+    from rwi.core.provenance import DataKind, Provenance, measured
+
+    async def fetch(_providers: Any, point: Any, window: Any, _vars: Any, *, kind: Any) -> Any:
+        prov_at = lambda t: Provenance(  # noqa: E731
+            provider="stub", dataset="forecast", kind=DataKind.FORECAST,
+            retrieved_at_utc=datetime.now(UTC), valid_time_utc=t, point=point,
+        )
+        t = (window.end_utc - timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
+        steps = [
+            WeatherStep(valid_time_utc=t + timedelta(hours=i), values={
+                "temperature_2m": measured("temperature_2m", 30.0, prov_at(t + timedelta(hours=i))),
+            })
+            for i in range(4)
+        ]
+        return WeatherSeries(
+            point=point, requested_point=point, provider="stub", dataset="forecast",
+            kind=DataKind.FORECAST, retrieved_at_utc=datetime.now(UTC),
+            temporal_resolution_s=3600.0, steps=steps,
+        )
+
+    stub = types.ModuleType("rwi.providers.registry")
+    stub.available_providers = lambda _s: {"stub": object()}  # type: ignore[attr-defined]
+    stub.fetch_with_fallback = fetch  # type: ignore[attr-defined]
+    real_import = capability._try_import
+    monkeypatch.setattr(
+        capability, "_try_import",
+        lambda name: stub if name == "rwi.providers.registry" else real_import(name),
+    )
+    route_id = client.get("/api/route").json()[0]["id"]
+    response = client.get(f"/api/route/{route_id}/weather", params={
+        "start_distance_m": 0, "speed_kmh": 80, "hours": 96, "spacing_km": 40,
+        "distance_km": 960, "driving_window": "true", "max_samples": 32,
+    })
+    assert response.status_code == 200, response.text
+    body = response.json()
+    points = [s["trajectory_point"] for s in body["forecast"]["samples"]]
+    distances_km = [p["distance_m"] / 1000 for p in points]
+    assert max(distances_km) <= 960.001
+    columns = [d for d, p in zip(distances_km, points, strict=True) if p["waypoint"] is None]
+    assert [round(d) for d in columns] == list(range(40, 961, 40))
+    acst = timezone(timedelta(hours=9, minutes=30))
+    for p in points[1:]:
+        local = datetime.fromisoformat(p["eta_utc"]).astimezone(acst).time()
+        assert time(8, 0) <= local <= time(17, 0), p
+    # 960 km at 80 km/h is 12 h of driving: more than one 9 h day, so a night falls in.
+    etas = [datetime.fromisoformat(p["eta_utc"]) for p in points]
+    assert any(b - a > timedelta(hours=12) for a, b in itertools.pairwise(etas))
+    assert body["forecast"]["assumptions"]["driving_window"] == "bwsc_08_17_event_time"

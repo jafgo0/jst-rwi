@@ -566,7 +566,19 @@ export function create(root) {
     const b = coords.reduce((acc, c) => [Math.min(acc[0], c[0]), Math.min(acc[1], c[1]), Math.max(acc[2], c[0]), Math.max(acc[3], c[1])], [Infinity, Infinity, -Infinity, -Infinity]);
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 90, bottom: 120, left: 40, right: 40 }, duration: force ? 600 : 0 });
     fitted = true;
+    if (!force) focusFromHash();
     if (on.sat) maybeLoadSat();
+  }
+
+  /** `#/karta?lat=…&lon=…&label=…` (from Varningar "Visa på kartan"): centre there and mark the point. */
+  function focusFromHash() {
+    const q = new URLSearchParams(location.hash.split("?")[1] || "");
+    const lat = parseFloat(q.get("lat") ?? ""), lon = parseFloat(q.get("lon") ?? "");
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+    const label = q.get("label") || "vald punkt";
+    map.jumpTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 8) });
+    const el = h("div", { class: "mk-focus", title: `${label}\n${fmtNum(lat, 4)}, ${fmtNum(lon, 4)}` }, h("i"), h("span", null, label));
+    new ML.Marker({ element: el, anchor: "bottom" }).setLngLat([lon, lat]).addTo(map);
   }
 
   function paintLayer() {

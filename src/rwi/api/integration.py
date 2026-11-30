@@ -203,6 +203,11 @@ ROUTE_WEATHER_VARIABLES = (
 MAX_TRAJECTORY_SAMPLES = 12
 """Upper bound on provider calls per request, to respect provider rate limits."""
 
+ROUTE_TABLE_MAX_SAMPLES = 32
+"""Hard cap for an explicit ``max_samples`` (the 960 km / 40 km route table plus
+its control stops). A caller has to ask for it; the default stays at
+:data:`MAX_TRAJECTORY_SAMPLES`."""
+
 
 async def trajectory_weather(
     trajectory: Any,

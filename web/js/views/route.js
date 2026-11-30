@@ -1,151 +1,220 @@
 /**
- * View E - Route Intelligence.
- * Trajectory table (distance, ETA local+UTC, forecast weather at arrival,
- * head/tailwind), a speed control that re-requests the trajectory, and route
- * weather plotted along distance.
+ * Rutt. 960 km ahead in 40 km columns inside the BWSC driving window (the night is
+ * skipped by the API), rows ETA / GHI with its uncertainty / cloud / head wind /
+ * cross wind / temperature / events, and one card per control stop with the
+ * forecast at arrival. Every value is a forecast at the predicted arrival time.
  * @module views/route
  */
 import { h, replace } from "../dom.js";
-import { DASH, fmtNum, fmtUtc, fmtLocal, fmtLatLon, fmtHeadTail, fmtDuration, compass, toMs, trueHeadwind } from "../format.js";
-import { panel, kv, valueCell, numCell, textCell, kindChip, chip, withResource, stateBox, ageSpan, table, provFooter } from "../ui.js";
-import { res, activeState, vehicleTimezone, displayRoute, session, setSession, signature, notify } from "../store.js";
-import { loadRoutes, loadTrajectory, startDistance } from "../loaders.js";
-import { chartHost, styleLegend } from "../charts.js";
+import { DASH, fmtNum, fmtUtc, fmtDuration, toMs } from "../format.js";
+import { panel, kv, valueCell, numCell, textCell, kindChip, chip, stateBox, ageSpan, details, provFooter, errorPanel } from "../ui.js";
+import { res, displayRoute, controlStops, session, setSession, signature } from "../store.js";
+import { loadRoutes, loadRouteTable, loadAlerts, loadRouteGeojson, startDistance } from "../loaders.js";
+import { sevChip } from "./alerts.js";
 
-const KEYS = ["state", "routes", "trajectory", "routeWeather"];
+const KEYS = ["state", "routes", "progress", "routeTable", "alerts", "routeGeojson"];
+/** Alerts are listed in a column when within half the 40 km column spacing (display grouping, not a physical limit). */
+const EVENT_HALF_WINDOW_M = 20000;
 
 export function create(root) {
   const speed = h("input", { type: "number", min: "10", max: "130", step: "1", value: session.speedKmh });
   const start = h("input", { type: "number", min: "0", step: "0.1", placeholder: "km", value: session.startDistanceKm });
-  const hours = h("select", { class: "ctl" }, [4, 6, 10, 12, 24].map((n) => h("option", { value: n, selected: n === session.routeHours ? "" : null }, `${n} h`)));
   const hint = h("span", { class: "note" });
   const apply = () => {
     const sp = parseFloat(speed.value);
-    if (!(sp >= 1 && sp <= 200)) { hint.textContent = "Enter a speed between 1 and 200 km/h."; return; }
-    setSession({ speedKmh: sp, startDistanceKm: start.value, routeHours: Number(hours.value) });
-    loadTrajectory(true);
-    hint.textContent = "Re-requested.";
+    if (!(sp >= 1 && sp <= 200)) { hint.textContent = "Ange en fart mellan 1 och 200 km/h."; return; }
+    setSession({ speedKmh: sp, startDistanceKm: start.value });
+    loadRouteTable(true);
+    hint.textContent = "Beräknas om…";
   };
   const onKey = (e) => { if (e.key === "Enter") apply(); };
   speed.addEventListener("keydown", onKey); start.addEventListener("keydown", onKey);
   const controls = h("div", { class: "row", style: { marginBottom: "10px" } },
-    h("div", { class: "field" }, h("label", null, "Assumed speed (km/h)"), speed),
-    h("div", { class: "field" }, h("label", null, "Start distance (km)"), start),
-    h("div", { class: "field" }, h("label", null, "Horizon"), hours),
-    h("button", { class: "btn primary", onclick: apply }, "Recompute trajectory"), hint);
+    h("div", { class: "field" }, h("label", null, "Antagen fart (km/h)"), speed),
+    h("div", { class: "field" }, h("label", null, "Startavstånd (km)"), start),
+    h("button", { class: "btn primary", onclick: apply }, "Beräkna om"), hint);
   const body = h("div");
-  root.append(h("div", { class: "view-head" }, h("h1", null, "Route Intelligence"), h("span", { class: "sub" }, "Where the vehicle will be, when, and the forecast it will meet there")), controls, body);
-  const charts = chartHost();
+  root.append(h("div", { class: "view-head" }, h("h1", null, "Rutt"),
+    h("span", { class: "sub" }, "960 km framåt i 40 km-steg, bara inom körfönstret 08–17")), controls, body);
   let lastSig = "";
   return {
     update() {
-      loadRoutes(); loadTrajectory();
+      loadRoutes(); loadRouteGeojson(); loadRouteTable(); loadAlerts();
       const sd = startDistance();
       start.disabled = sd.source === "state";
       if (sd.source === "state") start.value = String(Math.round(sd.m / 100) / 10);
-      start.placeholder = sd.source === "projection" ? `projected ${Math.round(sd.m / 100) / 10}` : "km";
-      const sig = signature(KEYS, session.speedKmh + "|" + session.routeHours + "|" + sd.source + sd.m);
+      start.placeholder = sd.source === "projection" ? `projicerat ${Math.round(sd.m / 100) / 10}` : "km";
+      const sig = signature(KEYS, `${session.speedKmh}|${sd.source}${sd.m}`);
       if (sig === lastSig) return;
-      lastSig = sig; charts.destroyAll();
-      replace(body, layout(charts));
+      lastSig = sig; hint.textContent = "";
+      replace(body, layout(sd));
     },
-    destroy() { charts.destroyAll(); },
+    destroy() {},
   };
 }
 
-function layout(charts) {
-  const wrap = h("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } });
+function layout(sd) {
+  const wrap = h("div", { class: "route-view" });
   const dr = displayRoute();
-  const sd = startDistance();
-  const tr = res("trajectory"), rw = res("routeWeather");
-  wrap.append(h("div", { class: "note" }, dr ? `Route: ${dr.info?.name || dr.id}${dr.assumed ? " (no active route in state; first listed route used)" : ""}` : "No route available."));
-  if (tr.status === "blocked") {
-    wrap.append(stateBox("unknown", "Trajectory not computed", `${tr.blockedReason}. ${res("routes").status === "error" ? "" : "Route progress is not guessed: enter a start distance above to compute a hypothetical trajectory."}`));
+  const r = res("routeTable");
+  wrap.append(h("div", { class: "note" }, dr ? `Rutt: ${dr.info?.name || dr.id}${dr.assumed ? " (ingen aktiv rutt i state; första listade rutten används)" : ""}` : "Ingen rutt tillgänglig från GET /api/route."));
+
+  if (r.status === "blocked") {
+    const why = sd.m === null
+      ? "Bilens läge längs rutten är okänt: ingen fix på rutten och inget startavstånd. Var bilen är gissas inte; ange ett startavstånd ovan för en hypotetisk tabell."
+      : r.blockedReason;
+    wrap.append(stateBox("unknown", "Ruttabellen är inte beräknad", why));
+    wrap.append(stopCards(null, sd));
     return wrap;
   }
-  if (sd.source === "operator") wrap.append(h("div", { class: "banner warn", style: { borderRadius: "4px" } }, h("span", null, "HYPOTHETICAL"), h("small", null, `Start distance ${fmtNum(sd.m / 1000, 1)} km was entered by the operator; the platform does not know the vehicle is there.`)));
-  if (tr.status !== "ok") wrap.append(withResource(tr, () => h("span"), { label: "trajectory" }));
-  else if (tr.error) wrap.append(withResource(tr, () => h("span")));
-  if (rw.status === "error") wrap.append(withResource(rw, () => h("span")));
-  if (!tr.data) return wrap;
-
-  const t = tr.data, { tz } = vehicleTimezone();
-  const samples = rw.data?.samples || [];
-  const byDist = new Map(samples.map((s, k) => [Math.round(s.trajectory_point?.distance_m ?? -1), k]));
-  const sampleIdx = (p, i) => (byDist.has(Math.round(p.distance_m)) ? byDist.get(Math.round(p.distance_m)) : samples.length === t.points.length ? i : -1);
-  const sampleFor = (p, i) => { const k = sampleIdx(p, i); return k >= 0 ? samples[k] : null; };
-  const localFromApi = (p, i) => { const k = sampleIdx(p, i); const l = k >= 0 ? rw.data?.local_arrival_times?.[k] : null; if (!l) return null; const off = (/([+-]\d\d:\d\d|Z)$/.exec(l) || [])[1] || ""; return `${l.slice(0, 10)} ${l.slice(11, 16)} (UTC${off === "Z" ? "+00:00" : off})`; };
-  const gradeKnown = t.assumptions?.grade_known !== false;
-
-  const ass = Object.entries(t.assumptions || {});
-  if (t.assumptions?.points_beyond_horizon_dropped != null) wrap.append(h("div", { class: "note" }, `Trajectory truncated by the API to a ${t.assumptions.horizon_hours} h horizon: ${t.assumptions.points_beyond_horizon_dropped} later point(s) of the route are not shown.`));
-  wrap.append(panel("Trajectory summary", h("div", { class: "grid", style: { gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)" } },
-    kv([
-      ["Points", `${t.points.length}`],
-      ["Start", t.points.length ? h("span", null, fmtNum(t.points[0].distance_m / 1000, 1) + " km, ", fmtUtc(t.points[0].eta_utc)) : DASH],
-      ["Arrival at end of horizon", t.points.length ? h("span", null, fmtNum(t.points[t.points.length - 1].distance_m / 1000, 1) + " km, ", fmtLocal(t.points[t.points.length - 1].eta_utc, tz), " / ", fmtUtc(t.points[t.points.length - 1].eta_utc)) : DASH],
-      ["Generated", ageSpan(t.generated_at_utc)],
-      ["Speed", h("span", null, numCell(session.speedKmh, "km/h", { digits: 0 }), " ", chip("OPERATOR PARAMETER", "mute", "Assumed speed passed to the API; not a measurement or a recommendation"))],
-    ], "tight"),
-    h("div", null,
-      (() => { const w = ass.filter(([k, v]) => v === false && /(enforced|known|verified|applied)$/.test(k)); return w.length ? h("div", { class: "note warn", style: { marginBottom: "4px" } }, "Not applied / not known: " + w.map(([k]) => k.replace(/_/g, " ")).join("; ")) : null; })(),
-      ass.length ? h("details", null, h("summary", null, `Trajectory assumptions reported by the API (${ass.length})`),
-        kv(ass.map(([k, v]) => [k.replace(/_/g, " "), h("span", { style: { whiteSpace: "normal" } }, String(v))]), "tight")) : textCell(null, "API reported no assumptions"))),
-    { footer: provFooter(t.provenance), right: [kindChip(t.provenance?.kind || "derived")] }));
-
-  // ---- table
-  const cols = [
-    { h: "Dist (km)", cls: "r", cell: (p) => h("span", { class: "num" }, fmtNum(p.distance_m / 1000, 1)) },
-    { h: "Position", cell: (p) => h("span", { class: "num faint" }, fmtLatLon(p.point.latitude_deg, p.point.longitude_deg, 3)) },
-    { h: "ETA local", title: "Rows with forecast: local time at that route point as computed by the API (UTC offset shown). Rows without: local time in the vehicle's CURRENT timezone (" + (tz || "unknown") + "), marked with *.", cell: (p, i) => { const l = localFromApi(p, i); if (l) return l; return tz ? h("span", { class: "faint", title: "Vehicle's current timezone, not computed at this point" }, fmtLocal(p.eta_utc, tz) + " *") : textCell(null, "no timezone"); } },
-    { h: "ETA UTC", cell: (p) => fmtUtc(p.eta_utc) },
-    { h: "Speed (km/h)", cls: "r", cell: (p) => numCell(p.speed_mps * 3.6, "km/h", { digits: 0 }) },
-    { h: "Grade (%)", cls: "r", title: "Road gradient. Shown as unknown when the API says grade_known = false (0.0 would mean flat, which is not known).", cell: (p) => (gradeKnown ? numCell(p.grade * 100, "%", { digits: 1 }) : textCell(null, "unknown")) },
-    { h: "Waypoint", cell: (p) => (p.waypoint ? h("span", null, p.waypoint.kind === "control_stop" ? chip("STOP", "watch") : "", " ", p.waypoint.name || p.waypoint.kind) : "") },
-    { h: "Temp (°C)", cls: "r", cell: (p, i) => (sampleFor(p, i) ? wx(sampleFor(p, i), "temperature_2m") : textCell(null, "not sampled", "The API samples a limited number of points inside the forecast horizon")) },
-    { h: "Wind (m/s)", cls: "r", cell: (p, i) => wx(sampleFor(p, i), "wind_speed_10m") },
-    { h: "Wind from", cell: (p, i) => { const s = sampleFor(p, i); const m = s?.values?.wind_direction_10m; return s ? h("span", null, valueCell(m, { variable: "wind_direction_10m" }), m?.value != null ? " " + compass(m.value) : "") : DASH; } },
-    { h: "Head / tail (wind)", title: "Component of the TRUE wind along the direction of travel (computed from forecast wind speed/direction and the heading at that point). HEAD opposes the vehicle, TAIL assists.", cell: (p, i) => { const s = sampleFor(p, i); if (!s) return DASH; const w = s.values?.wind_speed_10m, d = s.values?.wind_direction_10m; const ht = fmtHeadTail(trueHeadwind(w?.value, d?.value, p.heading_deg)); return ht.text === DASH ? textCell(null, "no wind") : h("span", { class: "has-prov", title: "True-wind component along track = speed x cos(wind-from minus heading)\n" + (w ? "Wind: " + w.provenance?.provider + " / " + (w.provenance?.model_name || "") : "") }, ht.label ? chip(ht.label, ht.label === "HEAD" ? "warn" : "ok") : "", " ", numCell(parseFloat(ht.text), "m/s", { digits: 1 })); } },
-    { h: "Apparent head (m/s)", title: "relative_wind.headwind_mps from the API: the wind the vehicle feels along its axis. It includes the vehicle's own speed, so it is large and positive at speed.", cls: "r", cell: (p, i) => { const s = sampleFor(p, i); return s?.relative_wind ? numCell(s.relative_wind.headwind_mps, "m/s", { digits: 1 }) : DASH; } },
-    { h: "Cross (m/s)", cls: "r", cell: (p, i) => { const s = sampleFor(p, i); return s?.relative_wind ? numCell(Math.abs(s.relative_wind.crosswind_mps), "m/s", { digits: 1 }) : DASH; } },
-    { h: "Cloud (%)", cls: "r", cell: (p, i) => wx(sampleFor(p, i), "cloud_cover") },
-    { h: "GHI (W/m²)", cls: "r", cell: (p, i) => wx(sampleFor(p, i), "ghi") },
-    { h: "Lead", cls: "r", cell: (p, i) => { const s = sampleFor(p, i); return s?.lead_time_s != null ? fmtDuration(s.lead_time_s) : DASH; } },
-  ];
-  wrap.append(panel("Trajectory and forecast at arrival", [
-    h("div", { style: { marginBottom: "6px" } }, kindChip("forecast"), h("span", { class: "note" }, " Weather columns are forecasts valid at each predicted arrival time (not observations). Hover a value for provider, model run and age.")),
-    rw.status === "blocked" || (rw.status === "ok" && !samples.length) ? stateBox("unknown", "No route weather", rw.blockedReason || "GET /api/route/{id}/weather returned no samples.") : null,
-    rw.data?.notes?.length ? h("div", { class: "note warn", style: { marginBottom: "6px" } }, "Route weather notes: " + rw.data.notes.join(" | ")) : null,
-    h("div", { class: "note", style: { marginBottom: "6px" } }, "Rows marked \u201cnot sampled\u201d are outside the forecast horizon or were not selected (the API samples a limited number of route points). * = local time in the vehicle's current timezone."),
-    table(cols, t.points, { maxHeight: "440px", rowClass: (p) => (p.waypoint?.kind === "control_stop" ? "mark" : "") }),
-  ], { footer: rw.data ? h("footer", { class: "prov" }, `Weather: provider ${rw.data.provider}; generated `, ageSpan(rw.data.generated_at_utc), samples[0]?.values?.temperature_2m ? "; model " + (samples[0].values.temperature_2m.provenance?.model_name || DASH) : "") : null }));
-
-  // ---- charts along distance
-  if (samples.length) {
-    const x = samples.map((s) => (s.trajectory_point?.distance_m ?? 0) / 1000);
-    const col = (v, f = (a) => a) => samples.map((s) => { const m = s.values?.[v]; return m && m.value != null ? f(m.value) : null; });
-    const ws = col("wind_speed_10m"), head = samples.map((s) => trueHeadwind(s.values?.wind_speed_10m?.value, s.values?.wind_direction_10m?.value, s.trajectory_point?.heading_deg)), cross = samples.map((s) => (s.relative_wind ? Math.abs(s.relative_wind.crosswind_mps) : null));
-    const d1 = h("div", { class: "chart" }), d2 = h("div", { class: "chart" });
-    charts.add(d1, { xMode: "distance", x, height: 200, yLabel: "Wind (m/s)", series: [
-      { label: "Wind speed 10 m", unit: "m/s", color: "--series-2", kind: "fcst", values: ws },
-      { label: "Wind along track: head (+) / tail (−)", unit: "m/s", color: "--series-1", kind: "fcst", values: head },
-      { label: "Crosswind (abs)", unit: "m/s", color: "--series-5", kind: "fcst", values: cross },
-    ] });
-    charts.add(d2, { xMode: "distance", x, height: 200, yLabel: "Cloud cover (%)", y2Label: "GHI (W/m²)", series: [
-      { label: "Cloud cover", unit: "%", color: "--series-3", kind: "fcst", values: col("cloud_cover"), digits: 0 },
-      { label: "GHI forecast at ETA", unit: "W/m²", color: "--series-4", kind: "fcst", values: col("ghi"), scale: "y2", digits: 0 },
-    ] });
-    wrap.append(h("div", { class: "grid g-2" },
-      panel("Route wind along distance", [d1, styleLegend([{ color: "--series-2", kind: "fcst", text: "All values FORECAST at predicted arrival time" }])]),
-      panel("Cloud and irradiance along distance", [d2, styleLegend([{ color: "--series-3", kind: "fcst", text: "All values FORECAST at predicted arrival time. GHI is forecast, not clear-sky" }])])));
+  if (sd.source === "operator") {
+    wrap.append(h("div", { class: "banner warn", style: { borderRadius: "4px" } }, h("span", null, "HYPOTETISK"),
+      h("small", null, `Startavståndet ${fmtNum(sd.m / 1000, 1)} km är inmatat av operatören; plattformen vet inte att bilen står där.`)));
   }
+  if (r.status === "error") wrap.append(errorPanel(r));
+  if (r.data === null) {
+    if (r.status !== "error") wrap.append(stateBox("loading", "Hämtar ruttabellen…", h("code", null, r.endpoint || "GET /api/route/{id}/weather")));
+    return wrap;
+  }
+  const t = r.data;
+  const samples = t.samples || [];
+  if (!samples.length) {
+    wrap.append(stateBox("unknown", "Inga ruttpunkter", (t.notes || []).join(" ") || "GET /api/route/{id}/weather returnerade inga punkter."));
+    wrap.append(stopCards(t, sd));
+    return wrap;
+  }
+  wrap.append(panel(`Väder vid ankomst, ${fmtNum(samples[0].trajectory_point.distance_m / 1000, 0)}–${fmtNum(samples.at(-1).trajectory_point.distance_m / 1000, 0)} km`,
+    [h("div", { class: "note", style: { marginBottom: "6px" } }, kindChip("forecast"),
+      " Varje kolumn är prognosen vid beräknad ankomsttid, inte en observation. Lokal tid är API:ts tid för just den punkten. Håll muspekaren över ett värde för källa och modellkörning."),
+    routeTable(t),
+    details(h("span", { class: "faint" }, `${samples.length} punkter · ${t.provider || DASH} · beräknad `, ageSpan(t.generated_at_utc)),
+      t.notes?.length ? [h("b", null, "Anmärkningar från API:t"), h("ul", { class: "plain" }, t.notes.map((n) => h("li", null, n)))] : null,
+      assumptionsNode(t.assumptions))],
+    { footer: provFooter(samples.find((s) => s.values?.ghi)?.values.ghi.provenance) }));
+  wrap.append(stopCards(t, sd));
   return wrap;
 }
 
-function wx(sample, v) {
-  if (!sample) return DASH;
-  const m = sample.values?.[v];
-  return valueCell(m, { variable: v });
+/* ---------------------------------------------------------------- route table */
+
+/** Local "HH:MM" and date from the API's ISO string with offset (zone is the API's, per point). */
+function localParts(iso) {
+  if (!iso || typeof iso !== "string" || iso.length < 16) return null;
+  const off = (/([+-]\d\d:\d\d|Z)$/.exec(iso) || [])[1] || "";
+  return { time: iso.slice(11, 16), date: iso.slice(0, 10), off: off === "Z" ? "+00:00" : off };
 }
 
-void toMs; void activeState; void notify;
+function trueHead(s) {
+  const rw = s.relative_wind, v = s.trajectory_point?.speed_mps;
+  return rw && Number.isFinite(rw.headwind_mps) && Number.isFinite(v) ? rw.headwind_mps - v : null;
+}
+
+function routeTable(t) {
+  const samples = t.samples;
+  const locals = t.local_arrival_times || [];
+  const alerts = (res("alerts").data || []).filter((a) => Number.isFinite(a.distance_along_route_m));
+  const etaMs = samples.map((s) => toMs(s.trajectory_point?.eta_utc));
+  // A new day column: the API's local date changes from the previous column (the overnight stop lies between).
+  const newDay = samples.map((_, i) => i > 0 && localParts(locals[i])?.date !== localParts(locals[i - 1])?.date);
+
+  const rows = [
+    ["ETA (lokal)", "Ankomsttid vid punkten i API:ts lokala tid för den punkten; UTC i verktygstipset.", (s, i) => {
+      const lp = localParts(locals[i]);
+      if (!lp) return etaMs[i] !== null ? h("span", { class: "tn", title: "lokal tid saknas från API:t" }, fmtUtc(etaMs[i]).slice(11)) : textCell(null, "ETA saknas");
+      return h("span", { class: "tn", title: `${fmtUtc(etaMs[i])}\nlokal ${lp.date} ${lp.time} (UTC${lp.off})` }, h("b", null, lp.time),
+        i === 0 || newDay[i] ? h("small", { class: "faint" }, ` ${lp.date.slice(8, 10)}/${lp.date.slice(5, 7)}`) : null);
+    }],
+    ["GHI", "Global horisontell instrålning, prognos (inte klarhimmel). Osäkerhet visas bara om API:t anger den.", (s) => {
+      const m = s.values?.ghi;
+      const u = m?.uncertainty;
+      const unc = u && Number.isFinite(u.lower) && Number.isFinite(u.upper)
+        ? h("small", { class: "faint", title: u.method || "" }, `${fmtNum(u.lower, 0)}–${fmtNum(u.upper, 0)}`)
+        : u && Number.isFinite(u.standard_deviation) ? h("small", { class: "faint", title: u.method || "" }, `±${fmtNum(u.standard_deviation, 0)} (1σ)`)
+          : m ? h("small", { class: "faint unc-missing", title: `Leverantören anger ingen osäkerhet. Ledtid ${fmtDuration(s.lead_time_s)}.` }, "osäkerhet saknas") : null;
+      return h("span", { class: "stack" }, valueCell(m, { variable: "ghi", compactStale: true, absentReason: "ej i prognosen" }), unc);
+    }],
+    ["Moln", "Total molntäckning, prognos.", (s) => valueCell(s.values?.cloud_cover, { variable: "cloud_cover", compactStale: true, absentReason: "ej i prognosen" })],
+    ["Motvind", "Sann vind längs färdriktningen (relativ motvind minus bilens fart). + = motvind, − = medvind.", (s) => {
+      const v = trueHead(s);
+      return numCell(v, "m/s", { digits: 1, reason: s.relative_wind ? "fart saknas" : "vind saknas", prov: s.values?.wind_speed_10m?.provenance });
+    }],
+    ["Sidvind", "Vindkomponent tvärs bilen. Sidan anger varifrån vinden kommer.", (s) => {
+      const c = s.relative_wind?.crosswind_mps;
+      if (!Number.isFinite(c)) return textCell(null, "vind saknas");
+      return h("span", null, numCell(Math.abs(c), "m/s", { digits: 1, prov: s.values?.wind_speed_10m?.provenance }),
+        Math.abs(c) >= 0.05 ? h("small", { class: "faint" }, c > 0 ? " från vänster" : " från höger") : null);
+    }],
+    ["Temperatur", "Lufttemperatur 2 m, prognos.", (s) => valueCell(s.values?.temperature_2m, { variable: "temperature_2m", compactStale: true, absentReason: "ej i prognosen" })],
+    ["Händelser", `Ruttpunkt vid kolumnen och larm inom ±${EVENT_HALF_WINDOW_M / 1000} km (halva kolumnavståndet).`, (s) => {
+      const d = s.trajectory_point?.distance_m;
+      const wp = s.trajectory_point?.waypoint;
+      const near = alerts.filter((a) => Math.abs(a.distance_along_route_m - d) <= EVENT_HALF_WINDOW_M);
+      const kids = [];
+      if (wp) kids.push(h("div", null, wp.kind === "control_stop" ? chip("KONTROLL", "watch") : null, " ", wp.name || wp.kind));
+      for (const a of near) kids.push(h("div", { title: a.detail || "" }, sevChip(a.severity), " ", h("a", { href: "#/varningar" }, a.headline)));
+      return kids.length ? kids : h("span", { class: "faint" }, DASH);
+    }],
+  ];
+
+  const thead = h("thead", null, h("tr", null, h("th", { class: "rt-label" }, "km"),
+    samples.map((s, i) => h("th", { class: `r${newDay[i] ? " new-day" : ""}${s.trajectory_point?.waypoint?.kind === "control_stop" ? " is-stop" : ""}`, title: newDay[i] ? "Ny dag: övernattning mellan kolumnerna" : undefined },
+      newDay[i] ? h("small", { class: "night" }, "natt ▸") : null, fmtNum(s.trajectory_point.distance_m / 1000, 0)))));
+  const tbody = h("tbody", null, rows.map(([label, title, cell]) => h("tr", null,
+    h("th", { class: "rt-label", title }, label),
+    samples.map((s, i) => h("td", { class: `r${newDay[i] ? " new-day" : ""}${s.trajectory_point?.waypoint?.kind === "control_stop" ? " is-stop" : ""}` }, cell(s, i))))));
+  return h("div", { class: "tbl-wrap route-tbl" }, h("table", { class: "t" }, thead, tbody));
+}
+
+function assumptionsNode(a) {
+  const ent = Object.entries(a || {});
+  if (!ent.length) return h("div", { class: "note" }, "API:t angav inga antaganden.");
+  const flat = [];
+  for (const [k, v] of ent) {
+    if (v && typeof v === "object" && !Array.isArray(v)) for (const [k2, v2] of Object.entries(v)) flat.push([`${k} · ${k2}`, v2]);
+    else flat.push([k, v]);
+  }
+  return [h("b", null, "Antaganden från API:t"), kv(flat.map(([k, v]) => [k.replace(/_/g, " "), h("span", { style: { whiteSpace: "normal" } }, Array.isArray(v) ? v.join("; ") : String(v))]), "tight")];
+}
+
+/* ------------------------------------------------------------------ stop cards */
+
+function stopCards(t, sd) {
+  const cs = controlStops();
+  const samples = t?.samples || [];
+  const locals = t?.local_arrival_times || [];
+  if (!cs.stops.length) {
+    return panel("Kontrollstopp", stateBox("unknown", "Inga kontrollstopp att visa", `Källa: ${cs.source || DASH}.`));
+  }
+  const first = samples[0]?.trajectory_point?.distance_m, last = samples.at(-1)?.trajectory_point?.distance_m;
+  const cards = cs.stops.map((st) => {
+    const idx = samples.findIndex((s) => s.trajectory_point?.waypoint?.kind === "control_stop"
+      && (s.trajectory_point.waypoint.name === st.name || Math.abs(s.trajectory_point.distance_m - st.cumulative_distance_m) < 1000));
+    const s = idx >= 0 ? samples[idx] : null;
+    const km = st.cumulative_distance_m / 1000;
+    const passed = sd.m !== null && st.cumulative_distance_m < sd.m;
+    let why = null;
+    if (!s) {
+      why = passed ? "redan passerat"
+        : !t ? "ruttabellen är inte beräknad"
+          : Number.isFinite(last) && st.cumulative_distance_m > last ? `bortom tabellens ${fmtNum(last / 1000, 0)} km`
+            : Number.isFinite(first) && st.cumulative_distance_m < first ? "bakom tabellens start" : "ingen punkt från API:t";
+    }
+    const lp = s ? localParts(locals[idx]) : null;
+    const eta = s ? toMs(s.trajectory_point.eta_utc) : null;
+    const dwell = s?.trajectory_point?.waypoint?.mandatory_dwell_s ?? st.mandatory_dwell_s;
+    return h("article", { class: `stop-card${passed ? " passed" : ""}` },
+      h("h3", null, st.name || "Kontrollstopp", h("span", { class: "faint tn" }, ` km ${fmtNum(km, 0)}`)),
+      kv([
+        ["Ankomst", s ? h("span", { class: "tn", title: fmtUtc(eta) }, lp ? `${lp.date.slice(8, 10)}/${lp.date.slice(5, 7)} ${lp.time} (UTC${lp.off})` : fmtUtc(eta)) : textCell(null, why)],
+        ["Uppehåll", Number.isFinite(dwell) ? fmtDuration(dwell) : textCell(null, "anges inte i rutten")],
+        ["GHI", s ? valueCell(s.values?.ghi, { variable: "ghi", absentReason: "ej i prognosen" }) : textCell(null, why)],
+        ["Moln", s ? valueCell(s.values?.cloud_cover, { variable: "cloud_cover", absentReason: "ej i prognosen" }) : textCell(null, why)],
+        ["Temperatur", s ? valueCell(s.values?.temperature_2m, { variable: "temperature_2m", absentReason: "ej i prognosen" }) : textCell(null, why)],
+        ["Vind", s ? valueCell(s.values?.wind_speed_10m, { variable: "wind_speed_10m", absentReason: "ej i prognosen" }) : textCell(null, why)],
+      ], "tight"));
+  });
+  const note = cs.declaredCount != null && cs.declaredCount !== cs.stops.length
+    ? h("div", { class: "note warn" }, `Rutten anger ${cs.declaredCount} kontrollstopp men ${cs.stops.length} har position.`) : null;
+  return panel(`Kontrollstopp (${cs.stops.length})`, [note, h("div", { class: "stop-cards" }, cards),
+    h("div", { class: "note" }, "Uppehållstiden läggs till efter ankomsten (API:ts ETA-semantik). Vädret gäller ankomsttiden.")]);
+}

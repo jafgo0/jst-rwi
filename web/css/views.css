@@ -139,3 +139,47 @@
 .race-map-legend { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--text-dim); }
 .race-map-legend .ramp { display: inline-block; width: 120px; height: 8px; border-radius: 2px; border: 1px solid var(--border); }
 @media (max-width: 1100px) { .race-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .race-main { grid-template-columns: 1fr; } }
+
+/* ---- Varningar ---- */
+.alerts-grid { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--gap); align-items: start; }
+.alerts-main, .alerts-side { display: flex; flex-direction: column; gap: var(--gap); }
+.alert { border: 1px solid var(--border); border-left: 4px solid var(--text-faint); border-radius: var(--radius); background: var(--panel); padding: 8px 12px; margin-bottom: 8px; }
+.alert.sev-critical { border-left-color: var(--crit); }
+.alert.sev-warning { border-left-color: var(--warn); }
+.alert.sev-watch { border-left-color: var(--watch); }
+.alert.sev-info { border-left-color: var(--text-faint); }
+.alert.is-acked { opacity: 0.6; }
+.alert h3 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.alert-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0 0 6px; font-size: 12px; }
+.alert-facts dt { color: var(--text-dim); }
+.alert-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.alert .act { font-size: 12px; margin: 4px 0; }
+.alert-actions { display: flex; gap: 8px; align-items: center; margin: 6px 0 2px; }
+details.acked > summary { cursor: pointer; color: var(--text-dim); font-size: 12px; margin: 4px 0; }
+.tn { font-variant-numeric: tabular-nums; }
+.faint { color: var(--text-faint); }
+ul.plain { list-style: none; margin: 2px 0 6px; padding: 0; }
+.prov-lines { font-family: var(--mono); font-size: 11px; color: var(--text-faint); white-space: pre-wrap; }
+
+/* ---- Rutt ---- */
+.route-view { display: flex; flex-direction: column; gap: var(--gap); }
+.route-tbl { max-width: 100%; }
+.route-tbl table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.route-tbl th, .route-tbl td { padding: 4px 8px; white-space: nowrap; vertical-align: top; text-align: right; border-bottom: 1px solid var(--border); }
+.route-tbl .rt-label { position: sticky; left: 0; z-index: 1; background: var(--panel); text-align: left; color: var(--text-dim); font-weight: 500; border-right: 1px solid var(--border-strong); }
+.route-tbl .new-day { border-left: 2px dashed var(--border-strong); }
+.route-tbl .is-stop { background: var(--accent-bg); }
+.route-tbl .night { display: block; font-size: 10px; color: var(--text-faint); font-weight: 400; }
+.route-tbl tr:last-child td { white-space: normal; min-width: 90px; text-align: left; font-size: 11px; }
+.route-tbl .stack { display: inline-flex; flex-direction: column; align-items: flex-end; }
+.route-tbl .unc-missing { font-style: italic; }
+.stop-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.stop-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-2); padding: 8px 10px; }
+.stop-card h3 { margin: 0 0 6px; font-size: 13px; }
+.stop-card.passed { opacity: 0.55; }
+
+/* ---- Karta: focus marker from #/karta?lat&lon ---- */
+.mk-focus { display: flex; align-items: center; gap: 4px; pointer-events: none; }
+.mk-focus i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--crit); box-shadow: 0 0 0 3px rgba(255, 93, 93, 0.3); }
+.mk-focus span { font-size: 11px; padding: 1px 5px; border-radius: 3px; background: var(--panel); border: 1px solid var(--border-strong); color: var(--text); white-space: nowrap; }
+@media (max-width: 1100px) { .alerts-grid { grid-template-columns: 1fr; } }

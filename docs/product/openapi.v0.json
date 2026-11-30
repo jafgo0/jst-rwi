@@ -4618,6 +4618,60 @@
               "default": false,
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "spacing_km",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 200.0,
+                  "minimum": 5.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "distance_km",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "maximum": 3100.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "driving_window",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_samples",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 32,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
