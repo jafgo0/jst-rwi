@@ -204,6 +204,21 @@ export async function loadRaceAhead(force = false) {
   return load("raceAhead", { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: pk, ttlMs: 120000, force }, () => api.routeWeather(dr.id, args));
 }
 
+/**
+ * Ensemble P10/P90 net power for the same 15-min points as raceAhead (ADR 0018).
+ * Costs up to 4 Open-Meteo ensemble calls, so it is fetched only on an operator click,
+ * never by the polling loop; the result is kept until the next click.
+ */
+export async function loadRaceBand() {
+  const dr = displayRoute();
+  const ep = "GET /api/route/{id}/weather?step_minutes=15&include_power=true&include_power_band=true";
+  if (!dr) { block("raceBand", "no route available from GET /api/route", ep); return; }
+  const sd = startDistance();
+  if (sd.m === null) { block("raceBand", "route progress is unknown and no start distance was entered", ep); return; }
+  const args = { speedKmh: session.speedKmh, startDistanceM: Math.round(sd.m), hours: 3, stepMinutes: 15, includePower: true, includePowerBand: true };
+  return load("raceBand", { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: "manual", ttlMs: Infinity, force: true }, () => api.routeWeather(dr.id, args));
+}
+
 /** 960 km ahead in 40 km columns, BWSC 08:00-17:00 driving window (night skipped), control stops included (Rutt view). */
 export async function loadRouteTable(force = false) {
   loadProgress();

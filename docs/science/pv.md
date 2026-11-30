@@ -256,7 +256,23 @@ published coefficients). It does **not** mean the model reproduces a real vehicl
 here is "validated against real data". The thermal model for a vehicle-mounted array is
 the least certain element.
 
-## 5. Contract notes
+## 5. Net-power uncertainty band (ADR 0018)
+
+`power_band_along_trajectory` (`rwi.api.integration`) gives P10/P50/P90 net power at the
+sampled route points, opt-in via `include_power_band`.
+
+* Input spread: `ecmwf_ifs025` ensemble GHI at the point's ETA (+-30 min), at most 4 calls,
+  one per 0.25 deg cell, each point using the nearest anchor along the route.
+* Each GHI percentile goes through the same decomposition and pvlib chain as the
+  deterministic line; temperature, wind, heading and geometry are held. The P50 therefore
+  equals the deterministic power at the same GHI (tested).
+* Percentile-of-GHI equals percentile-of-power only while power is monotone in GHI at fixed
+  geometry; the code checks P10 <= P50 <= P90 and withholds the band otherwise.
+* Under 10 members: no band. Sun below the horizon: the band is exactly 0.
+* `interval_probability=None`: raw ensemble spread, not calibrated. GHI is the only
+  uncertainty propagated, so the band is too narrow when cell temperature matters.
+
+## 6. Contract notes
 
 * `ArrayConfig.surface_azimuth_deg` is documented as `None` for `vehicle_relative`;
   this module additionally accepts a number there, read as a bearing relative to the heading (1.2).

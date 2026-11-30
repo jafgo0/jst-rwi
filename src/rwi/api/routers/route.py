@@ -19,12 +19,14 @@ from rwi.api.integration import (
     MAX_TRAJECTORY_SAMPLES,
     ROUTE_TABLE_MAX_SAMPLES,
     ROUTE_WEATHER_VARIABLES,
+    power_band_along_trajectory,
     power_estimates_along_trajectory,
     trajectory_weather,
 )
 from rwi.config import Settings, get_settings
 from rwi.contracts import (
     PowerEstimate,
+    QuantileBand,
     Route,
     RouteProjection,
     RouteWeatherForecast,
@@ -248,6 +250,12 @@ class RouteWeatherResponse(BaseModel):
         "(only with include_power=true; points without usable irradiance are absent)",
     )
     power_notes: list[str] = Field(default_factory=list)
+    power_bands: list[QuantileBand] = Field(
+        default_factory=list,
+        description="P10/P50/P90 net_power (W) from ensemble GHI through the PV model "
+        "(only with include_power_band=true; raw spread, interval_probability=null; ADR 0018)",
+    )
+    power_band_notes: list[str] = Field(default_factory=list)
 
 
 @router.get("/{route_id}/weather", response_model=RouteWeatherResponse)
@@ -263,6 +271,10 @@ async def read_route_weather(
         float | None, Query(ge=5.0, le=180.0, description="trajectory cadence; default 60")
     ] = None,
     include_power: bool = False,
+    include_power_band: Annotated[
+        bool,
+        Query(description="ensemble P10/P90 of net power; costs up to 4 ensemble calls"),
+    ] = False,
     spacing_km: Annotated[
         float | None,
         Query(ge=5.0, le=200.0, description="fixed sample spacing in km; overrides step_minutes"),
@@ -320,6 +332,12 @@ async def read_route_weather(
     power_notes: list[str] = []
     if include_power:
         power, power_notes = power_estimates_along_trajectory(trajectory, samples)
+    power_bands: list[Any] = []
+    power_band_notes: list[str] = []
+    if include_power_band:
+        power_bands, power_band_notes = await power_band_along_trajectory(
+            trajectory, samples, providers.get("open-meteo")
+        )
     forecast = RouteWeatherForecast(
         route_id=route_id,
         generated_at_utc=now,
@@ -346,4 +364,6 @@ async def read_route_weather(
         notes=notes,
         power=power,
         power_notes=power_notes,
+        power_bands=power_bands,
+        power_band_notes=power_band_notes,
     )

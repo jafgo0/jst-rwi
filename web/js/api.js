@@ -344,17 +344,21 @@ export const api = {
     request(`/api/route/${encodeURIComponent(id)}/trajectory`, { params: { speed_kmh: speedKmh, start_distance_m: startDistanceM, hours } }),
   /**
    * {forecast: RouteWeatherForecast, local_arrival_times: string[], notes: string[]}, flattened.
+   * includePowerBand: ensemble P10/P90 net power (ADR 0018, at most 4 ensemble calls) -> powerBands.
    * At most 12 route points are sampled per request (documented, by design).
    * @returns {Promise<RouteWeatherForecast & {local_arrival_times:string[], notes:string[]}>}
    */
-  routeWeather: async (id, { speedKmh, startDistanceM, hours, stepMinutes, includePower, spacingKm, distanceKm, drivingWindow, maxSamples }) => {
+  routeWeather: async (id, { speedKmh, startDistanceM, hours, stepMinutes, includePower, includePowerBand, spacingKm, distanceKm, drivingWindow, maxSamples }) => {
     const r = await request(`/api/route/${encodeURIComponent(id)}/weather`, {
       params: {
         speed_kmh: speedKmh, start_distance_m: startDistanceM, hours, step_minutes: stepMinutes, include_power: includePower ? "true" : undefined,
+        include_power_band: includePowerBand ? "true" : undefined,
         spacing_km: spacingKm, distance_km: distanceKm, driving_window: drivingWindow ? "true" : undefined, max_samples: maxSamples,
       },
+      timeoutMs: includePowerBand ? 60000 : undefined,
     });
-    return { ...r.forecast, local_arrival_times: r.local_arrival_times ?? [], notes: r.notes ?? [], power: r.power ?? [], powerNotes: r.power_notes ?? [] };
+    return { ...r.forecast, local_arrival_times: r.local_arrival_times ?? [], notes: r.notes ?? [], power: r.power ?? [], powerNotes: r.power_notes ?? [],
+      powerBands: r.power_bands ?? [], powerBandNotes: r.power_band_notes ?? [] };
   },
 
   /** @returns {Promise<{power:PowerEstimate[], energy:(EnergyEstimate|null), array:object, notes:string[], weatherProvider:string, weatherKind:string}>} */

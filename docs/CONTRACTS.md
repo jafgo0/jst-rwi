@@ -323,8 +323,13 @@ GET  /api/route/{id}/progress          -> {projection, distance_remaining_m, nex
                                            and next control stop with distances}
 GET  /api/route/{id}/trajectory?speed_kmh&start_distance_m&hours -> Trajectory, truncated to
                                          the horizon (assumptions record what was dropped)
-GET  /api/route/{id}/weather?speed_kmh&start_distance_m&hours    -> {forecast:
-                                         RouteWeatherForecast, local_arrival_times, notes};
+GET  /api/route/{id}/weather?speed_kmh&start_distance_m&hours&include_power
+                                         &include_power_band -> {forecast:
+                                         RouteWeatherForecast, local_arrival_times, notes,
+                                         power:[PowerEstimate], power_notes,
+                                         power_bands:[QuantileBand net_power W], power_band_notes};
+                                         the band is opt-in and costs at most 4 ensemble
+                                         calls (ADR 0018);
                                          at most 12 sampled points per request, by design, to
                                          respect provider rate limits - trajectory rows beyond
                                          those points legitimately have no weather
@@ -339,7 +344,9 @@ GET  /api/strategy/scenarios?route_id&speed_kmh&start_soc&hours&start_distance_m
                                          vehicle, alerts, assumptions (echoes every default
                                          applied), data_gaps, regulatory_notes,
                                          human_review_required}
-GET  /api/alerts                      -> [Alert]
+GET  /api/alerts                      -> [Alert]   (Alert.impact: AlertImpact W/m2|W, signed, never OBSERVATION;
+                                         Alert.confidence: AlertConfidence, probability None
+                                         for deterministic rules - ADR 0018)
 ```
 
 ### 4a. Versioned stable surface: `/api/v1` (ADR 0011)

@@ -258,3 +258,14 @@ def test_endpoint_alerts_when_configured_and_records_failures(
 def test_unknown_stop_is_422(client: TestClient) -> None:
     r = client.get("/api/v1/fronts", params={"stops": "Glendambo,Narnia"})
     assert r.status_code == 422 and "Narnia" in r.text
+
+
+def test_front_alert_confidence_is_the_raw_member_fraction() -> None:
+    """ADR 0018: probability = member fraction, sample size stated, not calibrated."""
+    alerts = {a.id: a for a in front_alerts(_outlook_stops(), watch=0.4, warning=0.9, now=T0)}
+    pa = alerts["front-port-augusta"].confidence
+    assert pa is not None
+    assert pa.method == "ensemble_member_fraction"
+    assert pa.probability == pytest.approx(1.0) and pa.sample_size == 3
+    assert pa.calibrated is False
+    assert "not calibrated" in (pa.note or "")

@@ -32,7 +32,14 @@ from rwi.alerts.synoptic import (
     SynopticThresholds,
     detect_front_passages,
 )
-from rwi.contracts import Alert, AlertCategory, AlertSeverity, EnsembleForecast, WeatherSeries
+from rwi.contracts import (
+    Alert,
+    AlertCategory,
+    AlertConfidence,
+    AlertSeverity,
+    EnsembleForecast,
+    WeatherSeries,
+)
 from rwi.core.geo import GeoPoint
 from rwi.core.provenance import DataKind, Provenance
 from rwi.core.timebase import TimeWindow, ensure_utc
@@ -326,5 +333,11 @@ def front_alerts(
             valid_window=window,
             distance_along_route_m=s.route_distance_m,
             location=s.point,
+            confidence=AlertConfidence(
+                probability=s.probability,
+                method="ensemble_member_fraction",
+                sample_size=s.members_evaluated,
+                note=f"{s.model_name}; raw member fraction, not calibrated",
+            ),
         )
     return builder.items

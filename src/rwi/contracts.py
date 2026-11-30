@@ -490,7 +490,13 @@ class RouteWeatherForecast(BaseModel):
 #: variables (they depend on the vehicle heading). Sign convention follows
 #: rwi.core.wind: headwind positive opposing travel, crosswind positive from
 #: the left. ADR 0011.
-ROUTE_RELATIVE_BAND_UNITS: dict[str, str] = {"headwind_10m": "m/s", "crosswind_10m": "m/s"}
+#: ``net_power`` is the array's modelled net electrical output (PowerEstimate.net_power_w);
+#: a band of it propagates a GHI band through the PV model (ADR 0018).
+ROUTE_RELATIVE_BAND_UNITS: dict[str, str] = {
+    "headwind_10m": "m/s",
+    "crosswind_10m": "m/s",
+    "net_power": "W",
+}
 
 
 class QuantileBand(BaseModel):
@@ -754,7 +760,69 @@ class AlertCategory(StrEnum):
     PROVIDER = "provider"
 
 
+#: Units an alert impact may be stated in, per quantity (ADR 0018).
+ALERT_IMPACT_UNITS: dict[str, str] = {"ghi": "W/m2", "net_power": "W"}
+
+
+class AlertImpact(BaseModel):
+    """Signed change the alert is about, at the alert's place and time (ADR 0018).
+
+    ``value`` is negative for a loss (e.g. GHI falling from 850 to 300 W/m2 is
+    -550 W/m2). It is always a prediction or a derived quantity, never an
+    observation, and carries the lineage of the forecast it came from.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    variable: Literal["ghi", "net_power"]
+    value: float
+    unit: str
+    method: str = Field(description="e.g. 'forecast_step_difference', 'pv_model_difference'")
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        expected = ALERT_IMPACT_UNITS[self.variable]
+        if self.unit != expected:
+            raise ValueError(f"{self.variable} impact must be in {expected!r}, got {self.unit!r}")
+        if self.provenance.kind is DataKind.OBSERVATION:
+            raise ValueError("an alert impact is a prediction, never DataKind.OBSERVATION")
+        if self.provenance.valid_time_utc is None:
+            raise ValueError("an alert impact must carry provenance.valid_time_utc")
+        return self
+
+
+class AlertConfidence(BaseModel):
+    """How much to trust that the alert's condition happens (ADR 0018).
+
+    ``probability`` is only set when it has a stated basis, e.g. the fraction
+    of ensemble members showing the event. A single deterministic run has no
+    probability: then ``probability`` is ``None`` and ``note`` says why.
+    Neither is calibrated unless ``calibrated`` says so.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    probability: float | None = Field(default=None, ge=0.0, le=1.0)
+    method: str = Field(
+        description="e.g. 'ensemble_member_fraction', 'deterministic_threshold'"
+    )
+    sample_size: int | None = Field(default=None, ge=1, description="ensemble members used")
+    calibrated: bool = False
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.probability is None and not self.note:
+            raise ValueError("an alert confidence without a probability must explain why in note")
+        if self.method == "ensemble_member_fraction" and self.sample_size is None:
+            raise ValueError("an ensemble member fraction must state sample_size")
+        return self
+
+
 class Alert(BaseModel):
+    """A recommendation-grade warning; impact and confidence are optional (ADR 0018)."""
+
     model_config = ConfigDict(frozen=True)
 
     id: str
@@ -769,6 +837,8 @@ class Alert(BaseModel):
     evidence: list[str] = Field(default_factory=list)
     recommended_action: str | None = None
     provenance: Provenance
+    impact: AlertImpact | None = None
+    confidence: AlertConfidence | None = None
 
 
 

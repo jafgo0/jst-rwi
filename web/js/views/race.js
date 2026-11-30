@@ -14,9 +14,9 @@ import { panel, kindChip, modeChip, chip, severityChip, positionUnknown, stateBo
 import {
   res, load, activeState, activePoint, effectiveTimeMs, isTimeFrozen, isSimulation, vehicleTimezone, displayRoute, signature, session, controlStops,
 } from "../store.js";
-import { loadRouteGeojson, loadProgress, loadEnergy, loadAlerts, loadTrajectory, loadRaceAhead, startDistance } from "../loaders.js";
+import { loadRouteGeojson, loadProgress, loadEnergy, loadAlerts, loadTrajectory, loadRaceAhead, loadRaceBand, startDistance } from "../loaders.js";
 
-const KEYS = ["state", "routes", "routeGeojson", "progress", "energy", "alerts", "trajectory", "routeWeather", "raceAhead", "raceCloud"];
+const KEYS = ["state", "routes", "routeGeojson", "progress", "energy", "alerts", "trajectory", "routeWeather", "raceAhead", "raceCloud", "raceBand"];
 const STOP_HOUR = 17; // BWSC daily driving ends 17:00 local (docs/research)
 const BLANK_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
@@ -75,6 +75,16 @@ function powerAt(series, ms, tolMs) {
   return best && bd <= tolMs ? best : null;
 }
 
+const BAND_TOL_MS = 7.5 * 60e3; // half the 15-min step: the band was fetched for these points, maybe minutes earlier
+
+/** Ensemble P10/P90 net-power band nearest `ms` (ADR 0018), or null when none was fetched. */
+function bandAt(ms) {
+  let best = null, bd = Infinity;
+  for (const b of res("raceBand").data?.powerBands || []) { const d = Math.abs(toMs(b.valid_time_utc) - ms); if (d < bd) { bd = d; best = b; } }
+  return best && bd <= BAND_TOL_MS ? best : null;
+}
+const bandText = (b) => `${kw(b.p10)}–${kw(b.p90)}`;
+
 /** True along-track headwind (m/s, + = head) from a route sample: apparent airspeed minus ground speed. */
 function sampleHeadwind(s) {
   const a = s?.relative_wind?.headwind_mps, v = s?.trajectory_point?.speed_mps;
@@ -89,7 +99,7 @@ function aheadRows() {
   const power = d?.power || [];
   return samples.map((s) => {
     const eta = toMs(s.trajectory_point?.eta_utc);
-    return { s, eta, km: s.trajectory_point.distance_m / 1000, p: powerAt(power, eta, 60e3), cloud: vnum(s.values?.cloud_cover), head: sampleHeadwind(s) };
+    return { s, eta, km: s.trajectory_point.distance_m / 1000, p: powerAt(power, eta, 60e3), band: bandAt(eta), cloud: vnum(s.values?.cloud_cover), head: sampleHeadwind(s) };
   }).filter((r) => Number.isFinite(r.eta));
 }
 
@@ -157,8 +167,9 @@ function ghiKpi() {
 
 function powerKpi() {
   const rows = aheadRows();
-  let now = null, later = null, src = "";
+  let now = null, later = null, src = "", band = null;
   if (rows.length) {
+    band = rows[0].band;
     const t0 = rows[0].eta;
     now = rows[0].p; later = powerAt(rows.map((r) => r.p).filter(Boolean), t0 + 3600e3, 10 * 60e3);
     src = "längs rutten vid antagen fart";
@@ -176,7 +187,9 @@ function powerKpi() {
   return kpi("Effekt panel", "physical_model",
     h("span", null, big(kw(now.net_power_w), "kW"),
       h("span", { class: "race-then" }, " → om 1 h ", later ? h("b", null, kw(later.net_power_w), " kW") : DASH)),
-    `${src} · osäkerhetsband saknas i API:t`, provenanceTitle(now.provenance));
+    band ? h("span", null, `${src} · P10–P90 `, h("b", null, bandText(band), " kW"), " (ensemble-GHI, ej kalibrerat)")
+      : `${src} · osäkerhetsband ej hämtat (Nästa 3 h)`,
+    provenanceTitle(now.provenance));
 }
 
 function windKpi() {
@@ -247,6 +260,7 @@ function aheadPanel() {
     line("ETA", tz ? "lokal" : "UTC", (r) => fmtClock(r.eta, tz)),
     line("Rutt", "km", (r) => fmtNum(r.km, 0)),
     line("Effekt", "kW", (r) => (r.p ? kw(r.p.net_power_w) : DASH)),
+    rows.some((r) => r.band) ? line("P10–P90", "kW", (r) => (r.band ? bandText(r.band) : DASH)) : null,
     line("Moln", "%", (r) => (r.cloud === null ? DASH : fmtNum(r.cloud, 0))),
     line("Motvind", "m/s", (r) => (r.head === null ? DASH : (r.head < -0.05 ? "−" : "") + headText(r.head)))));
   const d = ra.data;
@@ -254,13 +268,31 @@ function aheadPanel() {
   return panel("Nästa 3 h · 15 min", [table,
     details(`${d?.provider || ""}${d?.model_name ? " / " + d.model_name : ""} · antagen fart ${session.speedKmh} km/h`,
       h("ul", { class: "prov-lines" },
-        h("li", null, "Effekt: pvlib-modell på prognosväder (net_power_w), inte mätt. Osäkerhetsband saknas i API:t."),
+        h("li", null, "Effekt: pvlib-modell på prognosväder (net_power_w), inte mätt."),
+        h("li", null, "P10–P90: ECMWF IFS-ensemblens GHI genom samma pvlib-kedja; temperatur och vind hålls fasta. Rå medlemsspridning, ej kalibrerad. Linjen kan ligga utanför bandet (olika körningar). ADR 0018."),
+        ...(res("raceBand").data?.powerBandNotes || []).map((n) => h("li", null, n)),
         h("li", null, "Moln och vind: närmaste prognossteg till ankomsttiden, inte interpolerat."),
         h("li", null, "Motvind = sann vind längs färdriktningen (positiv mot, negativ med)."),
         prov ? h("li", null, provenanceTitle(prov)) : null,
         ...(d?.notes || []).map((n) => h("li", null, n)), ...(d?.powerNotes || []).map((n) => h("li", null, n))))], {
-    right: kindChip("forecast", { short: true }), cls: "race-ahead",
+    right: h("span", { class: "race-row" }, bandButton(), kindChip("forecast", { short: true })), cls: "race-ahead",
   });
+}
+
+/** Operator-triggered band fetch; the label says what it costs and how old the band is. */
+function bandButton() {
+  const r = res("raceBand");
+  const { tz } = vehicleTimezone();
+  const busy = r.status === "loading";
+  const label = busy ? "Hämtar band…" : r.loadedAt ? `Uppdatera P10/P90 (hämtat ${fmtClock(r.loadedAt, tz)})` : "Hämta P10/P90";
+  const why = r.status === "error" ? ` · fel: ${r.error?.message}` : r.status === "blocked" ? ` · ${r.blockedReason}` : "";
+  // The Race view is rebuilt whenever /api/state or an alert headline changes (every poll),
+  // which can swap this node between mousedown and mouseup so no click fires. Act on
+  // pointerdown for mouse/touch; keep click for keyboard activation (detail === 0).
+  return h("button", { class: "btn sm", disabled: busy, type: "button",
+    onpointerdown: (e) => { if (e.button === 0) loadRaceBand(); },
+    onclick: (e) => { if (e.detail === 0) loadRaceBand(); },
+    title: `Upp till 4 ensembleanrop mot Open-Meteo (delad dygnskvot)${why}` }, label, why ? " ⚠" : null);
 }
 
 /* ------------------------------------------------------------- next stop */

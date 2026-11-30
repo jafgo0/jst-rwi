@@ -116,6 +116,30 @@ function impactLines(a) {
   return (a.evidence || []).filter((e) => unit.test(e) || key.test(e));
 }
 
+const IMPACT_VAR_SV = { ghi: "GHI", net_power: "nettoeffekt" };
+
+/** Alert.impact (ADR 0018) as text; the sign is kept (negative = loss). */
+function impactNode(a) {
+  const im = a.impact;
+  if (!im) return null;
+  const v = im.unit === "W" && Math.abs(im.value) >= 1000 ? `${fmtNum(im.value / 1000, 2)} kW` : `${fmtNum(im.value, 0)} ${im.unit === "W/m2" ? "W/m²" : im.unit}`;
+  return h("span", { title: provenanceLines(im.provenance).join("\n") },
+    h("b", { class: "tn" }, (im.value > 0 ? "+" : "") + v), ` ${IMPACT_VAR_SV[im.variable] || im.variable}`,
+    h("span", { class: "faint" }, ` · ${im.method} · `), kindChip(im.provenance?.kind, { short: true }));
+}
+
+/** Alert.confidence (ADR 0018): a probability only when one exists, otherwise the stated reason. */
+function confidenceNode(a) {
+  const c = a.confidence;
+  if (!c) return h("span", { class: "faint" }, `${NOT_GIVEN} (larmtypen anger ingen)`);
+  const cal = c.calibrated ? "kalibrerad" : "ej kalibrerad";
+  if (c.probability === null || c.probability === undefined) {
+    return h("span", null, h("span", { class: "faint" }, "ingen sannolikhet · "), c.note || c.method);
+  }
+  return h("span", { title: c.note || "" }, h("b", { class: "tn" }, `${fmtNum(c.probability * 100, 0)} %`),
+    h("span", { class: "faint" }, ` · ${c.method}${c.sample_size ? `, n=${c.sample_size}` : ""} · ${cal}`));
+}
+
 /* ------------------------------------------------------------------------- view */
 
 export function create(root) {
@@ -185,10 +209,10 @@ function alertCard({ a, when, where, acked }, tz) {
     h("dl", { class: "alert-facts" },
       h("dt", null, "När"), h("dd", null, whenNode),
       h("dt", null, "Var"), h("dd", null, where.text ? h("b", { class: "tn" }, where.text) : null, h("span", { class: where.text ? "faint" : "val missing" }, where.text ? ` · ${where.sub}` : where.sub)),
-      h("dt", null, "Påverkan"), h("dd", null, impact.length ? impact.map((t, i) => [i ? "; " : "", h("span", { class: "tn" }, t)])
-        : h("span", { class: "faint" }, `i W/m² eller W ${NOT_GIVEN}`)),
+      h("dt", null, "Påverkan"), h("dd", null, impactNode(a) || (impact.length ? impact.map((t, i) => [i ? "; " : "", h("span", { class: "tn" }, t)])
+        : h("span", { class: "faint" }, `i W/m² eller W ${NOT_GIVEN}`))),
       h("dt", null, "Källa"), h("dd", null, p ? [kindChip(p.kind, { short: true }), " ", `${p.provider || DASH}/${p.dataset || DASH}`, p.processing ? h("span", { class: "faint" }, ` · ${p.processing}`) : null] : h("span", { class: "faint" }, NOT_GIVEN)),
-      h("dt", null, "Konfidens"), h("dd", null, h("span", { class: "faint" }, `${NOT_GIVEN} (larmkontraktet saknar fältet)`))),
+      h("dt", null, "Konfidens"), h("dd", null, confidenceNode(a))),
     a.recommended_action ? h("div", { class: "act" }, h("b", null, "Åtgärd: "), a.recommended_action) : null,
     h("div", { class: "alert-actions" }, ackBtn, mapHref ? h("a", { class: "btn sm", href: mapHref }, "Visa på kartan")
       : h("span", { class: "note" }, "Ingen position i larmet; kan inte visas på kartan.")),

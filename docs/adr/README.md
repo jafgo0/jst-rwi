@@ -19,5 +19,6 @@
 | [0015](0015-camp-charging-forecast.md) | Camp-site charging forecast per candidate overnight stop | Accepted |
 | [0016](0016-race-week-climatology.md) | Race-week climatology per control-stop segment (ERA5) | Accepted |
 | [0017](0017-ground-truth-sources.md) | Ground-truth sources: BSRN Alice Springs and MERRA-2 | Accepted |
+| [0018](0018-alert-impact-confidence-power-band.md) | Alert impact and confidence; ensemble net-power band along the route | Accepted |
 
 Format: Context / Decision / Consequences / Alternatives considered / Status. A decision is changed by a new ADR that supersedes the old one, not by editing history.

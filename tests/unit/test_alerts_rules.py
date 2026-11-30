@@ -281,3 +281,26 @@ def test_sorting_is_most_severe_first_and_deterministic() -> None:
 
 def test_thresholds_are_declared_as_assumptions() -> None:
     assert "assumed" in AlertThresholds().source
+
+
+def test_irradiance_drop_carries_impact_and_deterministic_confidence() -> None:
+    """ADR 0018: the drop states its size in W/m2 and that one run gives no probability."""
+    alert = next(
+        a
+        for a in weather_alerts(_series([{"ghi": 900.0}, {"ghi": 300.0}]), now=NOW)
+        if a.category is AlertCategory.IRRADIANCE_DROP
+    )
+    assert alert.impact is not None
+    assert alert.impact.variable == "ghi" and alert.impact.unit == "W/m2"
+    assert alert.impact.value == -600.0
+    assert alert.impact.provenance.kind is DataKind.FORECAST
+    assert alert.impact.provenance.valid_time_utc == NOW + timedelta(hours=1)
+    assert alert.confidence is not None
+    assert alert.confidence.probability is None
+    assert alert.confidence.method == "deterministic_threshold"
+    assert alert.confidence.note
+
+
+def test_integrity_alerts_claim_no_confidence() -> None:
+    alerts = data_integrity_alerts(fix=None, now=NOW)
+    assert alerts and all(a.confidence is None and a.impact is None for a in alerts)

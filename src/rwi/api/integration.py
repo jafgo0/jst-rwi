@@ -345,3 +345,198 @@ def _single_step_series(sample: Any, point: Any) -> Any:
         source_url=base.source_url,
         steps=[WeatherStep(valid_time_utc=point.eta_utc, values=dict(sample.values))],
     )
+
+
+POWER_BAND_ENSEMBLE_MODEL = "ecmwf_ifs025"
+POWER_BAND_MAX_ENSEMBLE_CALLS = 4
+"""Ensemble requests per route call. The Open-Meteo pool is weighted by data
+volume and ~55 ensemble calls exhausted a day's quota once; the provider's
+900 s cache keeps repeat views free."""
+POWER_BAND_FETCH_TIMEOUT_S = 20.0
+POWER_BAND_MIN_MEMBERS = 10
+"""Below this many members the P10/P90 are the extreme order statistics."""
+POWER_BAND_PERCENTILES = (10.0, 50.0, 90.0)
+_GRID_DEG = 0.25
+
+
+def _anchor_indices(count: int, limit: int) -> list[int]:
+    if count <= limit:
+        return list(range(count))
+    if limit == 1:
+        return [count // 2]
+    return sorted({round(i * (count - 1) / (limit - 1)) for i in range(limit)})
+
+
+async def power_band_along_trajectory(
+    trajectory: Any,
+    samples: Sequence[Any | None],
+    provider: Any | None,
+    *,
+    array: Any | None = None,
+    max_calls: int = POWER_BAND_MAX_ENSEMBLE_CALLS,
+    model: str = POWER_BAND_ENSEMBLE_MODEL,
+) -> tuple[list[Any], list[str]]:
+    """P10/P50/P90 of net array power per trajectory point (ADR 0018).
+
+    The ensemble GHI percentiles at each point's ETA are run through the same
+    decomposition and PV model as the deterministic line, with temperature,
+    wind and geometry held at the deterministic values. Bands are
+    ``DataKind.PHYSICAL_MODEL`` with ``interval_probability=None``: the raw
+    member spread is not calibrated.
+    """
+    import numpy as np
+
+    from rwi.contracts import QuantileBand
+    from rwi.core.provenance import Measured
+    from rwi.core.timebase import TimeWindow
+    from rwi.ensemble._common import member_values_at
+
+    power_series: Any = require_attr("rwi.energy.series", "power_series", capability="PV model")
+    chosen = array if array is not None else get_active_array()
+
+    candidates = [
+        (point, sample)
+        for point, sample in zip(trajectory.points, samples, strict=True)
+        if sample is not None
+    ]
+    if not candidates:
+        return [], ["power band: no trajectory point had a forecast"]
+    if provider is None or not provider.capabilities.supports_ensemble:
+        return [], ["power band: no ensemble provider available"]
+
+    # Spread the call budget evenly along the route, one call per 0.25 deg cell.
+    anchors: dict[tuple[int, int], Any] = {}
+    for i in _anchor_indices(len(candidates), max(1, max_calls)):
+        pt = candidates[i][0]
+        cell = (
+            round(pt.point.latitude_deg / _GRID_DEG),
+            round(pt.point.longitude_deg / _GRID_DEG),
+        )
+        anchors.setdefault(cell, pt)
+    etas = [p.eta_utc for p, _ in candidates]
+    window = TimeWindow(
+        start_utc=min(etas) - timedelta(hours=1), end_utc=max(etas) + timedelta(hours=1)
+    )
+
+    async def _fetch(pt: Any) -> Any:
+        return await asyncio.wait_for(
+            provider.fetch_ensemble(pt.point, window, ["ghi"], models=model),
+            timeout=POWER_BAND_FETCH_TIMEOUT_S,
+        )
+
+    anchor_points = list(anchors.values())
+    results = await asyncio.gather(*(_fetch(p) for p in anchor_points), return_exceptions=True)
+    notes: list[str] = []
+    fetched: list[tuple[Any, Any]] = []
+    for pt, res in zip(anchor_points, results, strict=True):
+        if isinstance(res, BaseException):
+            notes.append(
+                f"power band: ensemble at {pt.distance_m / 1000:.0f} km unavailable "
+                f"({type(res).__name__}: {res})"
+            )
+        else:
+            fetched.append((pt, res))
+    if not fetched:
+        return [], notes or ["power band: ensemble unavailable"]
+
+    bands: list[Any] = []
+    max_offset_m = 0.0
+    for point, sample in candidates:
+        anchor, ens = min(fetched, key=lambda a: abs(a[0].distance_m - point.distance_m))
+        offset_m = abs(anchor.distance_m - point.distance_m)
+        members = member_values_at(ens, "ghi", point.eta_utc, tolerance_s=1800.0)
+        km = f"{point.distance_m / 1000:.0f} km"
+        if len(members) < POWER_BAND_MIN_MEMBERS:
+            notes.append(f"power band: {km}: only {len(members)} ensemble GHI members")
+            continue
+        quantiles = [
+            float(q) for q in np.percentile(members, POWER_BAND_PERCENTILES, method="linear")
+        ]
+        solar = solar_positions_for(point.point, [point.eta_utc])[0]
+        rest = {k: v for k, v in sample.values.items() if k not in IRRADIANCE_VARIABLES}
+        air = rest.get("temperature_2m")
+        wind = rest.get("wind_speed_10m")
+        inputs: list[tuple[Any, ...]] = []
+        for pct, ghi in zip(POWER_BAND_PERCENTILES, quantiles, strict=True):
+            ghi_value = Measured(
+                variable="ghi",
+                value=max(0.0, ghi),
+                unit="W/m2",
+                provenance=Provenance(
+                    provider=ens.provider,
+                    dataset="ensemble",
+                    kind=DataKind.FORECAST,
+                    retrieved_at_utc=ens.retrieved_at_utc,
+                    valid_time_utc=point.eta_utc,
+                    model_name=ens.model_name,
+                    point=ens.point,
+                    requested_point=point.point,
+                    processing=f"member_percentile_{pct:g}:n={len(members)}",
+                ),
+            )
+            proxy = sample.model_copy(update={"values": {"ghi": ghi_value, **rest}})
+            series_like = _single_step_series(proxy, point)
+            components = irradiance_from_series(series_like, [solar], point=point.point)[0]
+            if components is None:
+                break
+            inputs.append(
+                (
+                    point.eta_utc,
+                    solar,
+                    components,
+                    air.value if air is not None else None,
+                    wind.value if wind is not None else None,
+                    point.heading_deg,
+                )
+            )
+        if len(inputs) != len(POWER_BAND_PERCENTILES):
+            notes.append(f"power band: {km}: irradiance unusable")
+            continue
+        p10, p50, p90 = (e.net_power_w for e in power_series(inputs, chosen))
+        if not p10 <= p50 <= p90:
+            # Power is monotone in GHI for fixed geometry with the models used; if
+            # that ever fails, show nothing rather than a reordered band.
+            notes.append(f"power band: {km}: power not monotone in GHI, band withheld")
+            continue
+        max_offset_m = max(max_offset_m, offset_m)
+        bands.append(
+            QuantileBand(
+                variable="net_power",
+                unit="W",
+                valid_time_utc=point.eta_utc,
+                point=point.point,
+                p10=p10,
+                p50=p50,
+                p90=p90,
+                method=f"ensemble_ghi_propagation:{ens.model_name or model}",
+                interval_probability=None,
+                ml_derived=False,
+                provenance=Provenance(
+                    provider=ens.provider,
+                    dataset="ensemble",
+                    kind=DataKind.PHYSICAL_MODEL,
+                    retrieved_at_utc=ens.retrieved_at_utc,
+                    valid_time_utc=point.eta_utc,
+                    model_name=ens.model_name or model,
+                    point=ens.point,
+                    requested_point=point.point,
+                    spatial_resolution_km=25.0,
+                    processing="ghi member percentiles -> decomposition -> pv model",
+                    notes=f"{len(members)} members; ensemble cell {offset_m / 1000:.0f} km "
+                    "along route from this point",
+                ),
+            )
+        )
+    if bands:
+        notes.extend(
+            [
+                "power band: raw ensemble spread, not calibrated (interval_probability=null)",
+                "power band: only GHI uncertainty; temperature and wind held at the "
+                "deterministic forecast",
+                f"power band: {len(fetched)} ensemble cell(s) of 25 km cover the route; "
+                f"farthest point {max_offset_m / 1000:.0f} km from its cell",
+                "power band: the line comes from the deterministic model and may lie "
+                "outside the band",
+            ]
+        )
+    return bands, sorted(set(notes), key=notes.index)

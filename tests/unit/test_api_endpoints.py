@@ -791,6 +791,14 @@ def test_route_weather_step_minutes_and_power_follow_the_trajectory(
     assert gaps == {15}
     power_times = [datetime.fromisoformat(p["time_utc"]) for p in body["power"]]
     assert power_times == etas
+    assert body["power_bands"] == []
+
+    # The band is opt-in and says why it is absent when no ensemble provider exists.
+    banded = client.get(
+        f"/api/route/{route_id}/weather", params={**params, "include_power_band": "true"}
+    ).json()
+    assert banded["power_bands"] == []
+    assert banded["power_band_notes"] == ["power band: no ensemble provider available"]
 
 
 def test_route_weather_distance_columns_skip_the_night(

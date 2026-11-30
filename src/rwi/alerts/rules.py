@@ -21,6 +21,8 @@ from datetime import datetime, timedelta
 from rwi.contracts import (
     Alert,
     AlertCategory,
+    AlertConfidence,
+    AlertImpact,
     AlertSeverity,
     ProviderHealth,
     RouteWeatherForecast,
@@ -70,10 +72,28 @@ _ALERT_PROVIDER = "rwi"
 _ALERT_DATASET = "alerts"
 
 
+DETERMINISTIC_CONFIDENCE_NOTE = (
+    "single deterministic forecast run: no probability can be stated; "
+    "see the ensemble front alerts for probabilistic guidance"
+)
+
+
+def deterministic_confidence(model_name: str | None) -> AlertConfidence:
+    """Confidence for an alert from one deterministic run: no probability (ADR 0018)."""
+    model = f" ({model_name})" if model_name else ""
+    return AlertConfidence(
+        probability=None,
+        method="deterministic_threshold",
+        note=DETERMINISTIC_CONFIDENCE_NOTE + model,
+    )
+
+
 @dataclass
 class _Builder:
     now: datetime
     items: list[Alert] = field(default_factory=list)
+    confidence: AlertConfidence | None = None
+    """Applied to every alert added unless the call overrides it."""
 
     def add(
         self,
@@ -88,6 +108,8 @@ class _Builder:
         valid_window: TimeWindow | None = None,
         distance_along_route_m: float | None = None,
         location: object | None = None,
+        impact: AlertImpact | None = None,
+        confidence: AlertConfidence | None = None,
     ) -> None:
         self.items.append(
             Alert(
@@ -109,6 +131,8 @@ class _Builder:
                     retrieved_at_utc=self.now,
                     processing="threshold_rules",
                 ),
+                impact=impact,
+                confidence=confidence or self.confidence,
             )
         )
 
@@ -134,7 +158,14 @@ def weather_alerts(
 ) -> list[Alert]:
     """Hazards found in a single-point weather series within the horizon."""
     th = thresholds or AlertThresholds()
-    builder = _Builder(now=ensure_utc(now) if now else utc_now())
+    builder = _Builder(
+        now=ensure_utc(now) if now else utc_now(),
+        confidence=(
+            deterministic_confidence(series.model_name)
+            if series.kind is DataKind.FORECAST
+            else None
+        ),
+    )
     limit = builder.now + timedelta(seconds=horizon_s)
     kind_label = "forecast" if series.kind is DataKind.FORECAST else series.kind.value
 
@@ -265,6 +296,29 @@ def weather_alerts(
                             ),
                             valid_window=window,
                             location=series.point,
+                            impact=AlertImpact(
+                                variable="ghi",
+                                value=ghi - before,
+                                unit="W/m2",
+                                method="step_difference",
+                                provenance=Provenance(
+                                    provider=series.provider,
+                                    dataset=series.dataset,
+                                    # a difference of two readings is derived, not observed
+                                    kind=(
+                                        DataKind.DERIVED
+                                        if series.kind is DataKind.OBSERVATION
+                                        else series.kind
+                                    ),
+                                    retrieved_at_utc=series.retrieved_at_utc,
+                                    valid_time_utc=step.valid_time_utc,
+                                    model_name=series.model_name,
+                                    model_init_time_utc=series.model_init_time_utc,
+                                    point=series.point,
+                                    processing=f"ghi({step.valid_time_utc.isoformat()}) - "
+                                    f"ghi({before_time.isoformat()})",
+                                ),
+                            ),
                         )
             previous_ghi = (step.valid_time_utc, ghi)
     return builder.items
@@ -278,7 +332,10 @@ def route_alerts(
 ) -> list[Alert]:
     """Crosswind and headwind hazards located along the predicted trajectory."""
     th = thresholds or AlertThresholds()
-    builder = _Builder(now=ensure_utc(now) if now else utc_now())
+    builder = _Builder(
+        now=ensure_utc(now) if now else utc_now(),
+        confidence=deterministic_confidence(forecast.provider),
+    )
     for sample in forecast.samples:
         rel = sample.relative_wind
         if rel is None:

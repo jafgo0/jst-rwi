@@ -85,6 +85,16 @@
           "category": {
             "$ref": "#/components/schemas/AlertCategory"
           },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertConfidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "detail": {
             "type": "string"
           },
@@ -109,6 +119,16 @@
           },
           "id": {
             "type": "string"
+          },
+          "impact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertImpact"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "issued_at_utc": {
             "format": "date-time",
@@ -178,6 +198,85 @@
           "provider"
         ],
         "type": "string"
+      },
+      "AlertConfidence": {
+        "properties": {
+          "calibrated": {
+            "default": false,
+            "type": "boolean"
+          },
+          "method": {
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sample_size": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      "AlertImpact": {
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "variable": {
+            "enum": [
+              "ghi",
+              "net_power"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "value",
+          "unit",
+          "method",
+          "provenance"
+        ],
+        "type": "object"
       },
       "AlertSeverity": {
         "enum": [
@@ -2259,6 +2358,18 @@
           "power": {
             "items": {
               "$ref": "#/components/schemas/PowerEstimate"
+            },
+            "type": "array"
+          },
+          "power_band_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "power_bands": {
+            "items": {
+              "$ref": "#/components/schemas/QuantileBand"
             },
             "type": "array"
           },
@@ -4613,6 +4724,15 @@
           {
             "in": "query",
             "name": "include_power",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_power_band",
             "required": false,
             "schema": {
               "default": false,
