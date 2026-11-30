@@ -45,6 +45,7 @@ from rwi.api.routers import (
     solar,
     state,
     strategy,
+    telemetry,
     v1,
     validation,
     weather,
@@ -184,6 +185,7 @@ def create_app() -> FastAPI:
     app.include_router(forecast_quality.router)
     app.include_router(satellite.router)
     app.include_router(validation.router)
+    app.include_router(telemetry.router)
     app.include_router(alerts.router)
     app.include_router(meteorologist.router)
     app.include_router(ml.router)

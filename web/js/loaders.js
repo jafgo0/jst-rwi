@@ -167,6 +167,13 @@ export function loadTruthVerification(force = false) {
 }
 
 /** Himawari slot freshness (no position needed). */
+export function loadSensors(force = false) {
+  return load("sensors", { endpoint: "GET /api/telemetry/sensors", ttlMs: 5000, force }, () => api.telemetrySensors());
+}
+export function loadBsrn(force = false) {
+  // Report file changes only when compare_truth.py is rerun.
+  return load("bsrn", { endpoint: "GET /api/validation/bsrn", ttlMs: 600000, force }, () => api.bsrnReport("asp"));
+}
 export function loadSatelliteStatus(force = false) {
   return load("satStatus", { endpoint: "GET /api/satellite/status", ttlMs: 60000, force }, () => api.satelliteStatus());
 }

@@ -384,6 +384,10 @@ export const api = {
   truthVerification: () => request("/api/v1/verification", { timeoutMs: 60000 }),
   /** Latest Himawari slot, its age and the nominal cadence. */
   satelliteStatus: () => request("/api/satellite/status"),
+  /** Per-stream on-board sensor spool status (raw window means, flagged unvalidated). */
+  telemetrySensors: () => request("/api/telemetry/sensors"),
+  /** Stored BSRN comparison report (derived statistics only; no raw BSRN data). */
+  bsrnReport: (station = "asp") => request("/api/validation/bsrn", { params: { station } }),
   mlBands: ({ variable, lat, lon, hours }) => request("/api/ml/bands", { params: { variables: variable, lat, lon, hours }, timeoutMs: 60000 }),
   /** Operator action: runs one capture cycle NOW. Makes real provider calls. @returns {Promise<CaptureResult>} */
   capture: (sites) => request("/api/forecast/capture", { method: "POST", params: { sites }, headers: secretHeaders(), timeoutMs: 180000 }),
@@ -401,7 +405,7 @@ export const api = {
 export const ENDPOINTS = [
   "GET /api/health", "GET /api/state", "POST /api/state/position", "POST /api/state/time",
   "GET /api/solar/position", "GET /api/solar/day", "GET /api/solar/clearsky/day",
-  "GET /api/weather/forecast", "GET /api/weather/observable", "GET /api/weather/observations", "GET /api/forecast/archive", "GET /api/forecast/verification", "GET /api/forecast/ensemble", "GET /api/forecast/models", "POST /api/forecast/capture", "GET /api/ml/bands", "GET /api/ml/scores", "GET /api/v1/verification", "GET /api/satellite/status",
+  "GET /api/weather/forecast", "GET /api/weather/observable", "GET /api/weather/observations", "GET /api/forecast/archive", "GET /api/forecast/verification", "GET /api/forecast/ensemble", "GET /api/forecast/models", "POST /api/forecast/capture", "GET /api/ml/bands", "GET /api/ml/scores", "GET /api/v1/verification", "GET /api/satellite/status", "GET /api/telemetry/sensors", "GET /api/validation/bsrn",
   "GET /api/map/grid", "GET /api/map/layer", "GET /api/map/fires", "GET /api/satellite/field", "GET /api/satellite/nowcast", "GET /api/v1/fronts",
   "GET /api/route", "GET /api/route/{id}/geojson", "GET /api/route/{id}/progress", "GET /api/route/{id}/trajectory", "GET /api/route/{id}/weather",
   "GET /api/energy/forecast", "GET /api/regulations", "GET /api/alerts",

@@ -10,10 +10,10 @@ import { h, replace } from "../dom.js";
 import { DASH, fmtNum, fmtUtc, fmtDuration, varLabel, varUnit } from "../format.js";
 import { panel, kv, numCell, textCell, kindChip, chip, stateBox, table, details, ageSpan, withResource, positionUnknown } from "../ui.js";
 import { res, signature, notify } from "../store.js";
-import { loadArchive, loadVerification, loadSatcorps, loadGhiBias, loadMlScores, loadTruthVerification } from "../loaders.js";
+import { loadArchive, loadVerification, loadSatcorps, loadGhiBias, loadMlScores, loadTruthVerification, loadBsrn } from "../loaders.js";
 import { MIN_SAMPLES, qualityState, qualitySignature, isProvisional } from "./forecastquality.js";
 
-const KEYS = ["state", "archive", "verification", "satcorps", "ghiBias", "mlScores", "truthVerification"];
+const KEYS = ["state", "archive", "verification", "satcorps", "ghiBias", "mlScores", "truthVerification", "bsrn"];
 
 export function create(root) {
   const body = h("div");
@@ -23,7 +23,7 @@ export function create(root) {
   return {
     update() {
       loadArchive(); loadVerification({ days: qualityState.days }); loadSatcorps(); loadGhiBias();
-      loadMlScores(); loadTruthVerification();
+      loadMlScores(); loadTruthVerification(); loadBsrn();
       const sig = signature(KEYS, qualitySignature());
       if (sig === lastSig) return;
       lastSig = sig;
@@ -213,10 +213,52 @@ function nasaPanel() {
       ["MERRA-2 (NASA reanalys)", h("span", null, chip("HISTORISK", "info"), " endast i biastabellen ovan")],
       ["SatCORPS (CERES GEO Ed4)", h("span", null, chip("ANSLUTEN", "ok"), " molnpixel vid bilen, panelen bredvid")],
       ["CERES SYN/EBAF strålning", h("span", null, chip("EJ ANSLUTEN", "mute"), " ingen endpoint i API:t")],
-      ["BSRN Alice Springs", h("span", null, chip("EJ EXPONERAD", "mute"), " finns i backend men inte i API:t")],
+      ["BSRN Alice Springs", bsrnChip(res("bsrn"))],
     ], "tight"),
+    h("h3", { style: { margin: "10px 0 4px" } }, "BSRN Alice Springs (ASP)"), bsrnBlock(res("bsrn")),
     details("Om BSRN och sanning",
-      h("div", { class: "note" }, "BSRN-läsaren (src/rwi/providers/bsrn.py) används i backendens klarhimmelskontroll men har ingen dashboard-endpoint. ML-verifieringen använder ombordmätning och BoM som sanning, inte BSRN, så ingen jämförelse mot BSRN visas här."))]);
+      h("div", { class: "note" }, "BSRN-rapporten räknas offline av scripts/truth/compare_truth.py ur filer hämtade med fetch_bsrn.py; API:t serverar bara den sparade rapporten och räknar inget om. ML-verifieringen använder ombordmätning och BoM som sanning, inte BSRN."))]);
+}
+
+function bsrnChip(r) {
+  if (!r.data) return h("span", null, chip(r.status === "error" ? "FEL" : "LADDAR", r.status === "error" ? "crit" : "mute", r.error?.message || ""));
+  return r.data.available ? h("span", null, chip("RAPPORT", "ok"), ` ${r.data.files.length} filer`) : h("span", null, chip("INGEN RAPPORT", "mute"), " se nedan");
+}
+
+function agreementRows(a, label) {
+  const u = unitLabel(a.unit);
+  return [
+    [`${label}: medelbias`, numCell(a.mean_bias, u, { digits: 1 })],
+    [`${label}: MAE / RMSE`, h("span", null, numCell(a.mae, u, { digits: 1 }), " / ", numCell(a.rmse, u, { digits: 1 }))],
+    [`${label}: relativ bias`, numCell(Number.isFinite(a.relative_bias) ? a.relative_bias * 100 : null, "%", { digits: 1, reason: "ej definierad" })],
+    [`${label}: energikvot`, numCell(a.energy_ratio, "", { digits: 3, reason: "ej definierad" })],
+    [`${label}: n`, textCell(n0(a.n))],
+  ];
+}
+
+function bsrnBlock(r) {
+  return withResource(r, (d) => {
+    if (!d.available) return stateBox("unknown", "Ingen BSRN-rapport", d.reason || "ingen orsak angiven");
+    const cs = d.clear_sky_august;
+    return [
+      h("div", { class: "row", style: { gap: "8px", marginBottom: "6px" } }, kindChip("derived"),
+        h("span", { class: "dim" }, d.written_at_utc ? h("span", null, "rapport skriven ", ageSpan(d.written_at_utc)) : "skrivtid okänd")),
+      cs ? [
+        h("div", { class: "note" }, `Klarhimmel augusti, ${fmtUtc(cs.first_utc, { dateOnly: true })} – ${fmtUtc(cs.last_utc, { dateOnly: true })}: ${n0(cs.n_clear_minutes)} klara av ${n0(cs.n_lit_minutes)} soliga minuter. Modell mot BSRN-mätning.`),
+        kv([...agreementRows(cs.ghi, "GHI"), ...(cs.dni ? agreementRows(cs.dni, "DNI") : [])], "tight"),
+        cs.linke_turbidity_note ? h("div", { class: "note" }, cs.linke_turbidity_note) : null,
+      ] : stateBox("unknown", "Ingen klarhimmelskontroll i rapporten", "compare_truth.py skrev ingen augustikontroll"),
+      d.bias.length ? table([
+        { h: "Kandidat", cell: (b) => h("b", null, b.candidate) },
+        { h: "Avstånd", cell: (b) => numCell(b.separation_m / 1000, "km", { digits: 1 }) },
+        { h: "Medelbias", cell: (b) => numCell(b.agreement.mean_bias, unitLabel(b.agreement.unit), { digits: 1 }) },
+        { h: "RMSE", cell: (b) => numCell(b.agreement.rmse, unitLabel(b.agreement.unit), { digits: 1 }) },
+        { h: "n", cell: (b) => textCell(n0(b.n_common_steps)) },
+      ], d.bias) : h("div", { class: "note" }, "Inga kandidatjämförelser i rapporten."),
+      details("Licens och källa", h("div", { class: "note" }, d.license), h("div", { class: "note" }, d.source_url),
+        h("div", { class: "note" }, `Filer: ${d.files.join(", ") || DASH}`)),
+    ];
+  }, { label: "BSRN" });
 }
 
 function satcorpsPanel() {

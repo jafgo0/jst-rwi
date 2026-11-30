@@ -1,6 +1,6 @@
 /**
- * System / Översikt: sensorer, väderkällornas färskhet, Starlink, arkiv och
- * ML, och en händelselogg. Allt som API:t inte exponerar visas som "ej
+ * System / Översikt: sensorer (ombord via kantspoolen), väderkällornas
+ * färskhet, Starlink, arkiv och ML, och en händelselogg. Allt som API:t inte exponerar visas som "ej
  * ansluten" eller "ej exponerad av API:t", aldrig som påhittade värden.
  * @module views/system
  */
@@ -8,9 +8,9 @@ import { h, replace } from "../dom.js";
 import { DASH, fmtNum, fmtUtc, fmtDuration, toMs } from "../format.js";
 import { panel, kv, chip, textCell, numCell, stateBox, table, details, ageSpan, withResource } from "../ui.js";
 import { res, signature, events } from "../store.js";
-import { loadState, loadHealth, loadArchive, loadMlScores, loadSatelliteStatus } from "../loaders.js";
+import { loadState, loadHealth, loadArchive, loadMlScores, loadSatelliteStatus, loadSensors } from "../loaders.js";
 
-const KEYS = ["state", "health", "archive", "mlScores", "satStatus"];
+const KEYS = ["state", "health", "archive", "mlScores", "satStatus", "sensors"];
 const ONBOARD = "jst-onboard";
 
 export function create(root) {
@@ -20,7 +20,7 @@ export function create(root) {
   let lastSig = "";
   return {
     update() {
-      loadState(); loadHealth(); loadArchive(); loadMlScores(); loadSatelliteStatus();
+      loadState(); loadHealth(); loadArchive(); loadMlScores(); loadSatelliteStatus(); loadSensors();
       const sig = signature(KEYS, `${events.length}|${events[0]?.atMs ?? 0}`);
       if (sig === lastSig) return;
       lastSig = sig;
@@ -55,12 +55,17 @@ function sensorPanel() {
   else gpsStatus = statusChip("OK", "ok");
 
   const onboard = (res("archive").data?.coverage?.providers || []).find((p) => p.provider === ONBOARD);
-  const notExposed = "ej exponerad av API:t";
+  const sr = res("sensors");
+  const sd = sr.data;
+  const byStream = new Map((sd?.sensors || []).map((s) => [s.stream, s]));
+  const onboardRow = (stream, name, primary) => sensorRow(sr, byStream.get(stream), name, primary);
+  const extra = (sd?.sensors || []).filter((s) => !KNOWN_STREAMS.includes(s.stream));
   const rows = [
     { name: "GPS / position", value: fix ? h("span", null, `${fix.mode || "?"} · ${fix.source || "?"}`, fix.satellites != null ? h("span", { class: "dim" }, ` · ${fix.satellites} sat`) : null) : textCell(null, "ingen fix"),
-      rate: textCell(null, notExposed), seen: fix?.received_at_utc ? ageSpan(fix.received_at_utc, gpsLimit != null ? { limitS: gpsLimit, limitSource: "api" } : {}) : textCell(null, "aldrig"), status: gpsStatus },
-    { name: "EKO ML-01 (pyranometer)", value: textCell(null, notExposed), rate: textCell(null, notExposed), seen: textCell(null, notExposed), status: statusChip("OKÄND", "mute", "Ingen endpoint rapporterar sensorns senaste värde") },
-    { name: "Airmar 200WX (väder)", value: textCell(null, notExposed), rate: textCell(null, notExposed), seen: textCell(null, notExposed), status: statusChip("OKÄND", "mute", "Ingen endpoint rapporterar sensorns senaste värde") },
+      rate: textCell(null, "ej exponerad av API:t"), seen: fix?.received_at_utc ? ageSpan(fix.received_at_utc, gpsLimit != null ? { limitS: gpsLimit, limitSource: "api" } : {}) : textCell(null, "aldrig"), status: gpsStatus },
+    onboardRow(ML01_STREAM, "EKO ML-01 (pyranometer)", ["irradiance_wm2"]),
+    onboardRow(AIRMAR_STREAM, "Airmar 200WX (väder)", ["air_temperature_degc", "true_wind_speed_mps"]),
+    ...extra.map((s) => sensorRow(sr, s, s.label, [])),
     { name: "MPPT", value: textCell(null, "ej ansluten"), rate: DASH, seen: DASH, status: statusChip("EJ ANSLUTEN", "mute") },
     { name: "Starlink", value: textCell(null, "ej ansluten"), rate: DASH, seen: DASH, status: statusChip("EJ ANSLUTEN", "mute") },
   ];
@@ -71,13 +76,56 @@ function sensorPanel() {
       { h: "Takt", cell: (r) => r.rate },
       { h: "Senast sedd", cell: (r) => r.seen },
       { h: "Status", cell: (r) => r.status },
-    ], rows),
+    ], rows, { detail: (r) => r.detail || null }),
     details(onboard ? `${n0(onboard.value_count)} ombordvärden i arkivet` : "Ombordtelemetri",
-      h("div", { class: "note" }, "Ombordtelemetrin (EKO ML-01, Airmar 200WX) skrivs till arkivet under leverantören ", h("code", null, ONBOARD),
+      h("div", { class: "note" }, "Värde, takt och senast sedd för EKO ML-01 och Airmar läses ur kantspoolen (",
+        h("code", null, sd?.spool_path || "sensors.sqlite3"), ") via ", h("code", null, "GET /api/telemetry/sensors"),
+        ". Värdena är råa 1 s-fönstermedel: QC-flaggor och ML-01:s nivågrind sätts först när fönstret arkiveras, så de visas som ej validerade."),
+      sd ? h("div", { class: "note" }, sd.onboard_enabled ? "Ombordläsaren är påslagen i backend." : "Ombordläsaren är avstängd i backend (onboard_sensors_enabled = false); spoolen fylls inte av denna process.",
+        sd.spool_exists ? "" : " Spoolfilen finns inte.", sd.spool_error ? ` Spoolfel: ${sd.spool_error}` : "",
+        ` Inaktuell efter ${fmtDuration(sd.stale_limit_s)} (gräns från API:t).`) : null,
+      h("div", { class: "note" }, "Arkivet under leverantören ", h("code", null, ONBOARD),
         onboard ? `: ${n0(onboard.series_count)} serier, ${n0(onboard.value_count)} värden.` : ": inga värden i arkivet än."),
-      h("div", { class: "note" }, "Per-sensor senaste värde, takt och senast sedd finns inte i API:t. Telemetri-modulens närvaro i /api/health betyder att koden går att ladda, inte att en sensor är ansluten."),
       fix ? h("div", { class: "note" }, `Fix: kvalitet ${fix.fix_quality ?? DASH}, noggrannhet ${fix.accuracy_m != null ? fmtNum(fix.accuracy_m, 0) + " m" : DASH}, GPS-tid ${fix.gps_time_utc ? fmtUtc(fix.gps_time_utc, { seconds: true }) : DASH}.`) : null),
   ]);
+}
+
+const ML01_STREAM = "eko-ml01";
+const AIRMAR_STREAM = "airmar-200wx";
+const KNOWN_STREAMS = [ML01_STREAM, AIRMAR_STREAM];
+const UNIT_SV = { "W/m2": "W/m²", degC: "°C", deg: "°", "%": "%" };
+const unitSv = (u) => (u == null ? "" : UNIT_SV[u] ?? u);
+
+/** One on-board sensor row from GET /api/telemetry/sensors; nothing is shown that the spool did not hold. */
+function sensorRow(sr, s, name, primaryKeys) {
+  if (!s) {
+    const status = sr.status === "error" && !sr.data ? statusChip("FEL", "crit", sr.error?.message || "")
+      : !sr.data ? statusChip("LADDAR", "mute") : statusChip("OKÄND", "mute", "API:t listade inte strömmen");
+    const why = sr.status === "error" ? "sensorstatus ej nåbar" : "laddar";
+    return { name, value: textCell(null, why), rate: DASH, seen: DASH, status };
+  }
+  const limit = res("sensors").data?.stale_limit_s;
+  const vals = s.values || [];
+  const shown = (primaryKeys.length ? primaryKeys.map((k) => vals.find((v) => v.key === k)).filter(Boolean) : vals.slice(0, 2));
+  const cell = (v) => numCell(v.value, unitSv(v.unit), { digits: 1, prov: s.provenance, quality: s.quality, extra: [v.key, "rått spoolfönster, ej validerat"] });
+  let status;
+  if (!s.window_count) status = s.configured ? statusChip("INGA DATA", "warn", "Konfigurerad men inga fönster i spoolen") : statusChip("EJ KONFIGURERAD", "mute", "Inget serienummer satt i backend");
+  else if (s.stale) status = statusChip("INAKTUELL", "warn", `äldre än ${fmtDuration(limit)} (gräns från API:t)`);
+  else status = statusChip("LEVERERAR", "ok", "Nya fönster i spoolen; värdena är ej validerade");
+  return {
+    name: h("span", null, name, s.serial ? h("span", { class: "dim" }, ` · ${s.serial}`) : null),
+    value: shown.length ? h("span", null, shown.flatMap((v, i) => (i ? [" · ", cell(v)] : [cell(v)])), " ", chip("EJ VALIDERAD", "mute", "QC sätts vid arkivering")) : textCell(null, s.window_count ? "inga värden i fönstret" : "inga fönster"),
+    rate: s.window_count ? textCell(`${fmtNum(s.windows_per_s, 2)} /s`, null, `${s.recent_window_count} fönster senaste ${s.recent_span_s} s; ${n0(s.window_count)} i spoolen`) : textCell(null, "inga fönster"),
+    seen: s.last_end_utc ? ageSpan(s.last_end_utc, Number.isFinite(limit) ? { limitS: limit, limitSource: "api" } : {}) : textCell(null, "aldrig"),
+    status,
+    detail: vals.length ? details(`alla ${vals.length} värden i senaste fönstret`,
+      kv(vals.map((v) => [v.key, numCell(v.value, unitSv(v.unit), { digits: 2, reason: "ingen enhet" })]), "tight"),
+      h("div", { class: "note" }, `${s.sample_count ?? DASH} sampel i senaste fönstret`,
+        s.fix_method ? `, position via ${s.fix_method}` : "", s.satellites != null ? `, ${s.satellites} sat` : "",
+        s.notes?.length ? `. Noter: ${s.notes.join("; ")}` : "", "."),
+      Object.keys(s.forwarded || {}).length ? h("div", { class: "note" }, "Vidarebefordrat: ",
+        Object.entries(s.forwarded).map(([sink, o]) => `${sink} (${Object.entries(o).map(([k, n]) => `${k} ${n0(n)}`).join(", ")})`).join("; ")) : null) : null,
+  };
 }
 
 /* ------------------------------------------------------ väderkällor */
