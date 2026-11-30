@@ -150,7 +150,7 @@ export function create(root) {
   return {
     update() {
       loadAlerts(); loadHealth(); loadRegulations(); loadRoutes(); loadRouteGeojson(); loadRouteTable();
-      const sig = signature(["alerts", "health", "state", "regulations", "routeGeojson", "routeTable"], prefs.get("ackAlerts", ""));
+      const sig = signature(["alerts", "health", "state", "regulations", "routeGeojson", "routeTable"], `${prefs.get("ackAlerts", "")}|${Math.floor(Date.now() / 60e3)}`);
       if (sig === lastSig) return;
       lastSig = sig;
       replace(body, layout());

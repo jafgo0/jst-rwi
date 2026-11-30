@@ -183,3 +183,17 @@ ul.plain { list-style: none; margin: 2px 0 6px; padding: 0; }
 .mk-focus i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--crit); box-shadow: 0 0 0 3px rgba(255, 93, 93, 0.3); }
 .mk-focus span { font-size: 11px; padding: 1px 5px; border-radius: 3px; background: var(--panel); border: 1px solid var(--border-strong); color: var(--text); white-space: nowrap; }
 @media (max-width: 1100px) { .alerts-grid { grid-template-columns: 1fr; } }
+
+/* Briefing */
+.brief-points { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.dawn li { padding: 2px 0; }
+.dawn .chk { color: var(--text-dim); }
+.big-num b { font-size: 28px; }
+
+/* Print (Briefing → "Skriv ut / PDF"): only the view, light, details expanded by the reader. */
+@media print {
+  .topbar, #footer, .no-print { display: none !important; }
+  body, .panel { background: #fff !important; color: #000 !important; }
+  .panel { break-inside: avoid; border-color: #999 !important; }
+  .grid { display: block !important; }
+}

@@ -29,7 +29,9 @@ export function create(root) {
   return {
     update() {
       loadRouteGeojson(); loadProgress(); loadEnergy(); loadAlerts(); loadTrajectory(); loadRaceAhead(); loadRaceCloud();
-      const sig = signature(KEYS, `${session.startDistanceKm}|${session.speedKmh}`);
+      // Minute bucket: time-derived text (minutes to 17:00, alert ages) refreshes once a minute,
+      // not on every poll (store.stableView keeps poll noise out of the signature).
+      const sig = signature(KEYS, `${session.startDistanceKm}|${session.speedKmh}|${Math.floor(effectiveTimeMs() / 60e3)}`);
       if (sig !== lastSig) { lastSig = sig; replace(body, layout(mini)); paint(body); }
       mini.sync();
     },
@@ -286,9 +288,9 @@ function bandButton() {
   const busy = r.status === "loading";
   const label = busy ? "Hämtar band…" : r.loadedAt ? `Uppdatera P10/P90 (hämtat ${fmtClock(r.loadedAt, tz)})` : "Hämta P10/P90";
   const why = r.status === "error" ? ` · fel: ${r.error?.message}` : r.status === "blocked" ? ` · ${r.blockedReason}` : "";
-  // The Race view is rebuilt whenever /api/state or an alert headline changes (every poll),
-  // which can swap this node between mousedown and mouseup so no click fires. Act on
-  // pointerdown for mouse/touch; keep click for keyboard activation (detail === 0).
+  // The view still rebuilds on data changes and once a minute, which can swap this node
+  // between mousedown and mouseup so no click fires. Act on pointerdown for mouse/touch;
+  // keep click for keyboard activation (detail === 0).
   return h("button", { class: "btn sm", disabled: busy, type: "button",
     onpointerdown: (e) => { if (e.button === 0) loadRaceBand(); },
     onclick: (e) => { if (e.detail === 0) loadRaceBand(); },

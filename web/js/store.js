@@ -75,7 +75,7 @@ export async function load(key, o, fetcher) {
     try {
       const data = await fetcher();
       if (r.paramsKey !== pk) return r; // superseded by a newer request
-      const sig = safeSig(data);
+      const sig = safeSig(stableView(key, data));
       const changed = sig !== r._sig || r.error !== null || r.status !== "ok";
       r.data = data; r._sig = sig; r.error = null; r.status = "ok"; r.loadedAt = nowMs();
       if (changed) notify();
@@ -93,6 +93,34 @@ export async function load(key, o, fetcher) {
 }
 
 function safeSig(d) { try { return JSON.stringify(d); } catch { return String(Math.random()); } }
+
+/**
+ * Fields that change on every poll without changing what a view shows (server
+ * clock, fix age, re-issue stamps). Left in the change signature they make
+ * views rebuild on every poll, which swaps buttons out mid-click and resets
+ * scroll. Ages on screen come from timestamps via ui.ageSpan, not from these.
+ * The digits in alert texts ("Position 42 s old") are collapsed too: views that
+ * show such text add a coarse time bucket to their own signature instead.
+ */
+const VOLATILE_STATE = ["server_time_utc", "position_age_s", "effective_time_utc", "local_time"];
+const digits = (v) => (typeof v === "string" ? v.replace(/\d+(\.\d+)?/g, "#") : v);
+function stableView(key, data) {
+  if (!data || typeof data !== "object") return data;
+  if (key === "state") {
+    const d = { ...data };
+    for (const f of VOLATILE_STATE) delete d[f];
+    return d;
+  }
+  if (key === "alerts" && Array.isArray(data)) {
+    return data.map((a) => {
+      const { issued_at_utc: _i, provenance, headline, detail, evidence, ...rest } = a || {};
+      const { retrieved_at_utc: _r, ...prov } = provenance || {};
+      return { ...rest, provenance: prov, headline: digits(headline), detail: digits(detail),
+        evidence: Array.isArray(evidence) ? evidence.map(digits) : evidence };
+    });
+  }
+  return data;
+}
 
 /** Mark a resource as intentionally not requested (e.g. no position). */
 export function block(key, reason, endpoint = "") {

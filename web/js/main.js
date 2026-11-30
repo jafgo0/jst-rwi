@@ -27,12 +27,11 @@ import { tabbed } from "./views/composite.js";
 import * as race from "./views/race.js";
 import * as command from "./views/command.js";
 import * as mapView from "./views/map.js";
-import * as solar from "./views/solar.js";
-import * as forecast from "./views/forecast.js";
+import * as prognos from "./views/prognos.js";
 import * as route from "./views/route.js";
 import * as alerts from "./views/alerts.js";
 import * as history from "./views/history.js";
-import * as meteorologist from "./views/meteorologist.js";
+import * as briefing from "./views/briefing.js";
 import * as verifiering from "./views/verifiering.js";
 
 const VIEWS = [
@@ -40,11 +39,8 @@ const VIEWS = [
   { id: "karta", title: "Karta", mod: mapView },
   { id: "varningar", title: "Varningar", mod: alerts },
   { id: "rutt", title: "Rutt", mod: route },
-  { id: "prognos", title: "Prognos", mod: tabbed("prognos", [
-    { id: "sol", label: "Sol", mod: solar },
-    { id: "vader", label: "Väder", mod: forecast },
-  ]) },
-  { id: "briefing", title: "Briefing", mod: meteorologist },
+  { id: "prognos", title: "Prognos", mod: prognos },
+  { id: "briefing", title: "Briefing", mod: briefing },
   { id: "verifiering", title: "Verifiering", mod: verifiering },
   { id: "system", title: "System", mod: tabbed("system", [
     { id: "lage", label: "Läge", mod: command },
@@ -55,7 +51,7 @@ const VIEWS = [
 /** Old hashes keep working (bookmarks, links in docs). Strategy is gone: lands on Race. */
 const LEGACY = {
   map: "karta", alerts: "varningar", route: "rutt",
-  solar: "prognos/sol", forecast: "prognos/vader", meteorologist: "briefing",
+  solar: "prognos", forecast: "prognos", meteorologist: "briefing",
   command: "system/lage", history: "system/arkiv", strategy: "race",
 };
 

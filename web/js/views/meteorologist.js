@@ -46,7 +46,7 @@ function layout() {
     withResource(r, (b) => briefingView(b), { label: "briefing" }));
 }
 
-function askPanel() {
+export function askPanel() {
   const input = h("input", { class: "ctl", type: "text", placeholder: "Fråga meteorologen, t.ex. 'blir det moln vid Tennant Creek i eftermiddag?'", value: asked.question, style: { flex: "1" } });
   const submit = async () => {
     const q = input.value.trim();
@@ -67,7 +67,7 @@ function askPanel() {
   return panel("Fråga", h("div", null, h("div", { class: "row", style: { gap: "6px" } }, input, h("button", { class: "btn", onclick: submit }, "Fråga")), msg));
 }
 
-function briefingView(b, title) {
+export function briefingView(b, title) {
   const cites = new Map((b.citations || []).map((c) => [c.id, c]));
   const citeChip = (id) => {
     const c = cites.get(id);
@@ -99,3 +99,6 @@ function briefingView(b, title) {
         panel("Varningar och begränsningar", list(b.warnings_and_limits)),
         panel("Okänt (datagap)", list(b.unknowns)))));
 }
+
+/** Free-text answer state for other views' signatures, plus the answer itself when present. */
+export function askState() { return { sig: `${asked.status}|${asked.question}`, data: asked.data, question: asked.question }; }

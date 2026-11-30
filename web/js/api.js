@@ -314,6 +314,9 @@ export const api = {
   /** Gridded forecast over the route bbox for the map (GET /api/map/grid). model: "aifs" | "ifs". */
   mapGrid: ({ model, routeId, stepDeg }) =>
     request("/api/map/grid", { params: { model, route_id: routeId, step_deg: stepDeg }, timeoutMs: 60000 }),
+  /** 0-3 h GHI nowcast from Himawari cloud motion (DERIVED, NOT VALIDATED; GET /api/satellite/nowcast). */
+  nowcast: ({ lat, lon, elev, horizonMin, stepMin }) =>
+    request("/api/satellite/nowcast", { params: { lat, lon, elev, horizon_min: horizonMin, step_min: stepMin }, timeoutMs: 60000 }),
   /** Latest Himawari-9 cloud-index field around a point (GET /api/satellite/field). */
   satelliteField: ({ lat, lon, regionKm, cells }) =>
     request("/api/satellite/field", { params: { lat, lon, region_km: regionKm, cells }, timeoutMs: 60000 }),
@@ -393,7 +396,7 @@ export const ENDPOINTS = [
   "GET /api/health", "GET /api/state", "POST /api/state/position", "POST /api/state/time",
   "GET /api/solar/position", "GET /api/solar/day", "GET /api/solar/clearsky/day",
   "GET /api/weather/forecast", "GET /api/weather/observable", "GET /api/weather/observations", "GET /api/forecast/archive", "GET /api/forecast/verification", "GET /api/forecast/ensemble", "GET /api/forecast/models", "POST /api/forecast/capture", "GET /api/ml/bands",
-  "GET /api/map/grid", "GET /api/map/layer", "GET /api/map/fires", "GET /api/satellite/field", "GET /api/v1/fronts",
+  "GET /api/map/grid", "GET /api/map/layer", "GET /api/map/fires", "GET /api/satellite/field", "GET /api/satellite/nowcast", "GET /api/v1/fronts",
   "GET /api/route", "GET /api/route/{id}/geojson", "GET /api/route/{id}/progress", "GET /api/route/{id}/trajectory", "GET /api/route/{id}/weather",
   "GET /api/energy/forecast", "GET /api/regulations", "GET /api/alerts",
   "GET /api/meteorologist/morning-briefing", "GET /api/meteorologist/risk-ahead", "GET /api/meteorologist/forecast-reliability", "POST /api/meteorologist/ask",

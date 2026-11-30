@@ -36,9 +36,9 @@ export async function loadRouteGeojson(force = false) {
 }
 
 /** Local calendar date at the vehicle (falls back to UTC date, flagged). */
-export function solarDate() {
+export function solarDate(offsetDays = session.solarDayOffset) {
   const { tz } = vehicleTimezone();
-  const t = effectiveTimeMs() + session.solarDayOffset * 86400000;
+  const t = effectiveTimeMs() + offsetDays * 86400000;
   const d = tz ? localDate(t, tz) : null;
   return { date: d || new Date(t).toISOString().slice(0, 10), basis: d ? "local" : "utc" };
 }
@@ -86,6 +86,32 @@ export async function loadSolar(force = false) {
   ]);
 }
 
+/**
+ * Sun events + clear-sky curve for the local day `offsetDays` from the effective time
+ * (0 = today, 1 = tomorrow), under keys solarDay:N / clearskyDay:N. Independent of the
+ * Sol tab's day selector so Prognos and Briefing always show the day they name.
+ */
+export async function loadSolarDay(offsetDays, force = false) {
+  const kd = `solarDay:${offsetDays}`, kc = `clearskyDay:${offsetDays}`;
+  const p = activePoint();
+  if (!p) { block(kd, NO_POS, "GET /api/solar/day"); block(kc, NO_POS, "GET /api/solar/clearsky/day"); return; }
+  const dayT = new Date(effectiveTimeMs() + offsetDays * 86400000).toISOString();
+  const { date } = solarDate(offsetDays);
+  const key = posKey(p) + "|" + date;
+  await Promise.all([
+    load(kd, { endpoint: "GET /api/solar/day", paramsKey: key, ttlMs: 600000, force }, () => api.solarDay({ lat: p.lat, lon: p.lon, date, time: dayT })),
+    load(kc, { endpoint: "GET /api/solar/clearsky/day", paramsKey: key, ttlMs: 600000, force }, () => api.clearskyDay({ lat: p.lat, lon: p.lon, date, time: dayT, stepS: 900 })),
+  ]);
+}
+
+/** 0-3 h satellite GHI nowcast at the active position (DERIVED, never an observation). */
+export async function loadNowcast(force = false) {
+  const p = activePoint();
+  if (!p) { block("nowcast", NO_POS, "GET /api/satellite/nowcast"); return; }
+  return load("nowcast", { endpoint: "GET /api/satellite/nowcast", paramsKey: `${posKey(p)}|${timeKey()}`, ttlMs: 600000, force },
+    () => api.nowcast({ lat: p.lat, lon: p.lon, elev: p.elev, horizonMin: 180, stepMin: 15 }));
+}
+
 export async function loadForecast({ hours = session.forecastHours, provider = "", key = "forecast", force = false } = {}) {
   const p = activePoint();
   if (!p) { block(key, NO_POS, "GET /api/weather/forecast"); return; }
@@ -125,8 +151,8 @@ export function loadArchive(force = false) {
 }
 
 /** Measured forecast skill by variable and lead time (needs no position: it reads the archive). */
-export function loadVerification({ days = 30, provider = "", force = false } = {}) {
-  return load("verification", { endpoint: "GET /api/forecast/verification", paramsKey: `${days}|${provider}`, ttlMs: 60000, force },
+export function loadVerification({ days = 30, provider = "", key = "verification", force = false } = {}) {
+  return load(key, { endpoint: "GET /api/forecast/verification", paramsKey: `${days}|${provider}`, ttlMs: 60000, force },
     () => api.verification({ days, provider: provider || undefined }));
 }
 
@@ -217,6 +243,40 @@ export async function loadRaceBand() {
   if (sd.m === null) { block("raceBand", "route progress is unknown and no start distance was entered", ep); return; }
   const args = { speedKmh: session.speedKmh, startDistanceM: Math.round(sd.m), hours: 3, stepMinutes: 15, includePower: true, includePowerBand: true };
   return load("raceBand", { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: "manual", ttlMs: Infinity, force: true }, () => api.routeWeather(dr.id, args));
+}
+
+/**
+ * 48 h along the trajectory, every 2 h, with deterministic power and the ensemble
+ * P10/P90 net-power band (ADR 0018). Same ensemble budget as raceBand (up to 4 calls,
+ * shared daily quota), so it is fetched only on an operator click and kept until the next.
+ */
+export async function loadTrajectoryBand() {
+  const dr = displayRoute();
+  const ep = "GET /api/route/{id}/weather?hours=48&step_minutes=120&include_power=true&include_power_band=true";
+  if (!dr) { block("trajBand", "no route available from GET /api/route", ep); return; }
+  const sd = startDistance();
+  if (sd.m === null) { block("trajBand", "route progress is unknown and no start distance was entered", ep); return; }
+  const args = { speedKmh: session.speedKmh, startDistanceM: Math.round(sd.m), hours: 48, stepMinutes: 120, includePower: true, includePowerBand: true, maxSamples: 25 };
+  return load("trajBand", { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: "manual", ttlMs: Infinity, force: true }, () => api.routeWeather(dr.id, args));
+}
+
+/**
+ * Evening briefing: the next 48 h of BWSC driving windows (08:00-17:00 event time, night
+ * skipped) along the route, hourly, with deterministic power. With band=true it also asks
+ * for the ensemble P10/P90 (up to 4 Open-Meteo ensemble calls, shared daily quota), so the
+ * band variant runs only on an operator click and is kept until the next click.
+ */
+export async function loadBriefRoute({ band = false, force = false } = {}) {
+  const key = band ? "briefBand" : "briefRoute";
+  if (!band) loadProgress();
+  const dr = displayRoute();
+  const ep = `GET /api/route/{id}/weather?hours=48&step_minutes=60&driving_window=true&include_power=true${band ? "&include_power_band=true" : ""}`;
+  if (!dr) { block(key, "no route available from GET /api/route", ep); return; }
+  const sd = startDistance();
+  if (sd.m === null) { block(key, "route progress is unknown and no start distance was entered", ep); return; }
+  const args = { speedKmh: session.speedKmh, startDistanceM: Math.round(sd.m), hours: 48, stepMinutes: 60, drivingWindow: true, includePower: true, includePowerBand: band, maxSamples: 32 };
+  const pk = band ? "manual" : `${dr.id}|${args.speedKmh}|${args.startDistanceM}|${timeKey()}`;
+  return load(key, { endpoint: `GET /api/route/${dr.id}/weather`, paramsKey: pk, ttlMs: band ? Infinity : 600000, force: band || force }, () => api.routeWeather(dr.id, args));
 }
 
 /** 960 km ahead in 40 km columns, BWSC 08:00-17:00 driving window (night skipped), control stops included (Rutt view). */
