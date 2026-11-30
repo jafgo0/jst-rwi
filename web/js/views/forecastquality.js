@@ -118,7 +118,7 @@ export function archiveSummaryLine() {
   if (!a.data.available) return h("div", { class: "note warn" }, `Archive NOT available: ${a.data.message || "no reason given"}.`);
   const c = a.data.coverage || {};
   return h("div", { class: "note" }, `Archive: ${c.observation_value_count ?? 0} observation rows and ${c.forecast_value_count ?? 0} forecast rows (${c.pairs?.pair_count ?? 0} matched pairs). `,
-    (c.forecast_value_count ?? 0) === 0 ? "With no archived forecasts nothing can be scored. " : "", h("a", { href: "#/history" }, "Archive status"));
+    (c.forecast_value_count ?? 0) === 0 ? "With no archived forecasts nothing can be scored. " : "", h("a", { href: "#/system/arkiv" }, "Archive status"));
 }
 
 export function verificationPanel() {

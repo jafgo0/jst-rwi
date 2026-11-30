@@ -66,6 +66,10 @@ overrides there. The real `config.js` never enters version control.
 
 ### Changing the map style or key
 
+The MapTiler key goes only in your git-ignored `web/config.js` (copy from
+`config.example.js`, which already has the MapTiler block). Never commit it: the
+repository is public.
+
 Edit `map` in `config.js`:
 
 ```js
@@ -133,11 +137,32 @@ If the style cannot be loaded, the map switches to a plain background and says
 
 ## Views
 
-`#/command` Race Command Center, `#/map` Live Weather Map, `#/solar` Solar
-Intelligence, `#/forecast` Forecast Center, `#/route` Route Intelligence,
-`#/strategy` Energy & Strategy, `#/alerts` Alerts & Risk, `#/history` Historical
-Analysis. Light/dark theme (dark default, persisted in localStorage inside
-try/catch) and a Local/UTC switch for chart axes in the top bar.
+The UI is in Swedish. Eight top-level views, in nav order:
+
+| Hash | View | Contents |
+|---|---|---|
+| `#/race` | Race | race overview (energy, conditions, alerts) |
+| `#/karta` | Karta | live weather map |
+| `#/varningar` | Varningar | alerts and risk, regulation notes |
+| `#/rutt` | Rutt | route intelligence |
+| `#/prognos/sol`, `#/prognos/vader` | Prognos | sub-tabs Sol (solar geometry, clear-sky ceiling, modelled power) and Väder (forecast, ensemble, ML bands, models) |
+| `#/briefing` | Briefing | meteorologist briefing, risk ahead, ask |
+| `#/verifiering` | Verifiering | measured forecast skill and the SatCORPS cross-check |
+| `#/system/lage`, `#/system/arkiv` | System | sub-tabs Läge (position, time, sources, operator controls) and Arkiv (forecast archive, capture) |
+
+Old hashes redirect with `location.replace`: `#/map`, `#/alerts`, `#/route`,
+`#/solar`, `#/forecast`, `#/meteorologist`, `#/command`, `#/history`; `#/strategy`
+goes to Race. The Energy & Strategy view and the scenario recommendation were removed
+in phase 4a: strategy is run separately and the dashboard no longer calls
+`/api/strategy/*`.
+
+The top bar shows the forecast run in use (for example "AIFS 00Z · 3 h gammal",
+dashed because it is a forecast), status dots (GPS, on-board sensors, API, weather
+providers) and a clock in the vehicle's local zone. On-board sensor status is not
+exposed by the API, so that dot is always grey ("ej exponerat i API"). Solid lines and
+chips mean measured; dashed means forecast. Provenance sits in collapsible
+"Detaljer" sections. "Sol-läge" switches to a high-contrast light theme for direct
+sunlight (persisted in localStorage inside try/catch); Lokal/UTC sets chart axes.
 
 ## Layout
 
@@ -164,7 +189,7 @@ js/views/*.js     one module per view
 `GET /api/weather/observable`, `GET /api/weather/observations`, `GET /api/route`, `GET /api/route/{id}/geojson`,
 `GET /api/route/{id}/progress`, `GET /api/route/{id}/trajectory`,
 `GET /api/route/{id}/weather`, `GET /api/energy/forecast`,
-`GET /api/strategy/scenarios`, `GET /api/regulations`, `GET /api/alerts`,
+`GET /api/regulations`, `GET /api/alerts`,
 `GET /api/forecast/archive`, `GET /api/forecast/verification`, `GET /api/forecast/ensemble`,
 `GET /api/forecast/models`, `POST /api/forecast/capture` (operator button, History view),
 `GET /api/ml/bands` (experimental, Forecast view; shows "no model" until one is trained),
@@ -173,7 +198,7 @@ js/views/*.js     one module per view
 `ask` answers 501 until `RWI_ANTHROPIC_API_KEY` is set).
 
 Not called: `/api/solar/clearsky` (single instant), `/api/weather/variables`,
-`/api/energy/array`, `/api/strategy/vehicle`, `/api/route/{id}` (full route).
+`/api/energy/array`, `/api/strategy/*` (removed from the UI in phase 4a), `/api/route/{id}` (full route).
 
 Shapes follow `docs/CONTRACTS.md` section 4 as implemented (`/api/state` is
 `{state, timezone_name, local_time, is_simulated, ...}`; `/api/route` returns counts, so
@@ -207,10 +232,9 @@ read "not sampled".
 | SIMULATION banner in route_sim / historical_replay | `store.isSimulation` + `main.renderBanners` (rebuilt from state on every render; there is no close control) |
 | Missing values as an explicit dash with a reason | `format.DASH`, `ui.valueCell` (reason from quality flag or "not provided by this source"), `ui.numCell`, `ui.textCell`; `route.js` shows "not sampled" and "grade unknown" (when `grade_known` is false) instead of 0 |
 | API unreachable: endpoint, error, last good age | `api.ApiError`, `ui.errorPanel`, `ui.withResource` (renders last good data under "LAST LOADED n ago - NOT current"), `main.renderBanners` (API ERROR banner), `main.renderStatus` |
-| No fabricated data | There is no demo mode and no sample data in `web/`. Operator inputs (speed, start distance, start SoC) are labelled as operator parameters or assumptions (`views/route`, `views/strategy`) |
+| No fabricated data | There is no demo mode and no sample data in `web/`. Operator inputs (speed, start distance, start SoC) are labelled as operator parameters or assumptions (`views/route`) |
 | Head/tail wind is not confused with apparent wind | `format.trueHeadwind` (true wind along track); the API's `relative_wind.headwind_mps` (includes vehicle speed) is shown separately as "Apparent head" |
-| Assumed vehicle/array parameters are flagged as illustrative | `views/strategy.contextPanel` (ASSUMED chip, "not predictions for the team's car"), `views/command.solarPanel` and `views/solar.powerPanel` (array parameter_source) |
-| Blocking violation cannot be mistaken for a warning | `views/strategy.scenariosPanel`: solid red BLOCKING chip, red row and left rule, INFEASIBLE chip, blocking count in the row; warnings use a yellow WARNING chip |
+| Assumed vehicle/array parameters are flagged as illustrative | `views/command.solarPanel` and `views/solar.powerPanel` (array parameter_source) |
 | Verification score never bare; provisional below 30 pairs | `forecastquality.scoreCell` (MAE with unit, `n =`, PROVISIONAL chip), `forecastquality.isProvisional` (`MIN_SAMPLES = 30`) |
 | Negative skill reads as worse than "nothing changes" | `forecastquality.skillNode` (WORSE THAN PERSISTENCE chip with signed value) |
 | Zero scores is a stated state, notes always shown, pair diagnostics explained | `forecastquality.verificationPanel`, `forecastquality.pairsExplanation` (waiting / no run time / leakage guard, from `coverage.pairs`) |
@@ -219,10 +243,7 @@ read "not sampled".
 | Provider outage is not an empty chart | `ui.errorPanel` (PROVIDER UNAVAILABLE / BACKEND ERROR), `ui.withResource` (LAST LOADED age + stale data), `forecastquality.outageNote`, `forecast.chartPanel` empty text |
 | Archive states never merged | `history.archivePanel` (endpoint failed / `available:false` / empty / populated) |
 | Capture makes real calls | `history.capturePanel` (warning text, confirm dialog) |
-| Regulations cited with clauses; unpublished items shown | `views/strategy.regulationsPanel` and `views/alerts.regulationsNote` from `/api/regulations` (class limits with the clause string the API supplies, "not yet published", "silent on"). The UI never states a limit without data from that endpoint |
-| Data gaps and regulatory notes rendered | `views/strategy.contextPanel` (`data_gaps`, `regulatory_notes`, `human_review_required`) |
-| Defaults the backend applied are shown, not guessed | `views/strategy.contextPanel` "Inputs applied by the backend" renders the echoed `assumptions` (`ECHO` list); `views/command.energyPanel` labels start SoC "MODEL INPUT" |
-| Scenario output is a MODEL, not a simulation | `ui.kindChip` renders the backend's provenance kind; scenarios and the recommendation now arrive as `physical_model` and show a MODEL chip |
+| Regulations cited with clauses; unpublished items shown | `views/alerts.regulationsNote` from `/api/regulations` (class limits with the clause string the API supplies, "not yet published", "silent on"). The UI never states a limit without data from that endpoint |
 
 ## Placeholders pending backend endpoints
 
@@ -232,9 +253,9 @@ read "not sampled".
 * **Model comparison**: compares providers (from `/api/health`) only; model-level
   comparison inside one provider is not exposed.
 * **Battery state of charge now**: no telemetry endpoint (by design for now); shown as
-  unavailable. Scenario start SoC is shown as a model input echoed by the backend.
+  unavailable.
 * `/api/alerts` carries weather and data-integrity alerts only (by design); strategy
-  alerts such as "no feasible scenario" appear in Energy & Strategy.
+  alerts are not shown in the dashboard (strategy runs separately).
 * **Next-control-stop ETA**: the Command Center gives distance only; ETA is in
   the Route view at an assumed speed.
 

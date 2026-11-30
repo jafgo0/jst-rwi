@@ -16,7 +16,7 @@ import { h, append } from "./dom.js";
 import { res as storeRes } from "./store.js";
 import {
   DASH, fmtVar, fmtNum, fmtAge, fmtDuration, kindInfo, freshnessOf, freshnessText,
-  provenanceTitle, nowMs, ageSeconds, toMs, provenanceSummary, fmtUtc,
+  provenanceTitle, nowMs, ageSeconds, toMs, provenanceSummary, fmtUtc, provenanceLines,
 } from "./format.js";
 
 /* ------------------------------------------------------------------ chips */
@@ -145,15 +145,28 @@ export function textCell(text, reason = "not available", title) {
   return h("span", { class: "has-prov", title }, text);
 }
 
-/** Visible compact source line for a panel footer, built from a Provenance. */
+/**
+ * Collapsible "Detaljer" block. The summary line stays visible; the rest opens on demand.
+ * @param {any} summary extra summary content shown after the "Detaljer" label
+ * @param {...any} kids body shown when open
+ */
+export function details(summary, ...kids) {
+  return h("details", { class: "detaljer" }, h("summary", null, h("span", { class: "det-label" }, "Detaljer"), summary ? [" ", summary] : null),
+    h("div", { class: "det-body" }, kids));
+}
+
+/**
+ * Panel footer for a Provenance: kind + source + age always visible, the full
+ * provenance (model run, valid time, point, licence, notes) under "Detaljer".
+ */
 export function provFooter(prov, extra) {
-  if (!prov) return h("footer", { class: "prov" }, "Source: not reported by the API.");
+  if (!prov) return h("footer", { class: "prov" }, "Källa: inte rapporterad av API:t.");
   const f = freshnessOf(prov);
   const bits = [kindChip(prov.kind, { short: true }), " ", provenanceSummary(prov)];
-  if (prov.model_init_time_utc) bits.push(`  ·  run ${fmtUtc(prov.model_init_time_utc)}`);
-  bits.push("  ·  retrieved ", ageSpan(prov.retrieved_at_utc, f.state !== "na" && prov.kind === "forecast" ? { limitS: f.limitS, limitSource: f.limitSource } : {}));
+  if (prov.model_init_time_utc) bits.push(`  ·  körning ${fmtUtc(prov.model_init_time_utc)}`);
+  bits.push("  ·  hämtad ", ageSpan(prov.retrieved_at_utc, f.state !== "na" && prov.kind === "forecast" ? { limitS: f.limitS, limitSource: f.limitSource } : {}));
   if (extra) bits.push("  ·  ", extra);
-  return h("footer", { class: "prov", title: provenanceTitle(prov) }, bits);
+  return h("footer", { class: "prov" }, details(bits, h("ul", { class: "prov-lines" }, provenanceLines(prov).map((l) => h("li", null, l)))));
 }
 
 /* --------------------------------------------------------------- panels */

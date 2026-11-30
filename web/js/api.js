@@ -121,21 +121,6 @@ const secretHeaders = () => (cfg.telemetry?.sharedSecret ? { "X-Telemetry-Secret
  */
 /** @typedef {{window:{start_utc:string, end_utc:string}, energy_wh:number, sample_count:number, integration_method:string, provenance:Provenance, uncertainty_wh:(number|null)}} EnergyEstimate */
 /**
- * @typedef {Object} ScenarioResult
- * @property {string} name @property {string} description @property {number} target_speed_kmh @property {number} distance_m
- * @property {number} energy_generated_wh @property {number} energy_consumed_wh @property {number} net_energy_wh
- * @property {number} start_soc_fraction @property {number} end_soc_fraction @property {string|null} arrival_utc @property {number} travel_time_s
- * @property {boolean} feasible @property {{constraint:string, detail:string, severity:"blocking"|"warning"}[]} violations
- * @property {Object} assumptions @property {string[]} uncertainty_notes @property {Provenance} provenance
- */
-/**
- * @typedef {Object} Recommendation
- * @property {string} headline @property {string} rationale @property {string|null} recommended_scenario @property {string[]} alternatives
- * @property {number|null} energy_impact_wh @property {number|null} time_impact_s @property {"low"|"medium"|"high"} confidence
- * @property {string[]} uncertainty_notes @property {string[]} safety_and_regulatory_notes @property {string|null} reevaluate_after_utc
- * @property {string[]} evidence @property {Provenance} provenance
- */
-/**
  * @typedef {Object} Alert
  * @property {string} id @property {"info"|"watch"|"warning"|"critical"} severity @property {string} category
  * @property {string} headline @property {string} detail @property {string} issued_at_utc
@@ -365,20 +350,6 @@ export const api = {
     const r = await request("/api/energy/forecast", { params: { hours, speed_kmh: speedKmh } });
     return { power: r.estimates, energy: r.energy ?? null, array: r.array ?? null, notes: r.notes ?? [], weatherProvider: r.weather_provider ?? null, weatherKind: r.weather_kind ?? null };
   },
-  /**
-   * GET /api/strategy/scenarios -> ScenarioResponse, with snake_case fields renamed.
-   * `assumptions` echoes every default the backend applied (start_soc_fraction, start_distance_m, ...).
-   * @param {{speedKmh?:number, startSoc?:number, hours?:number, startDistanceM?:number}} [p] startSoc is a fraction 0..1
-   */
-  scenarios: async (p = {}) => {
-    const r = await request("/api/strategy/scenarios", { params: { speed_kmh: p.speedKmh, start_soc: p.startSoc, hours: p.hours, start_distance_m: p.startDistanceM } });
-    return {
-      scenarios: r.scenarios, recommendation: r.recommendation ?? null,
-      dataGaps: r.data_gaps ?? [], regulatoryNotes: r.regulatory_notes ?? [], assumptions: r.assumptions ?? {}, vehicle: r.vehicle ?? null,
-      alerts: r.alerts ?? [], optimalSpeedKmh: r.optimal_constant_speed_kmh ?? null, optimalFeasible: r.optimal_is_feasible ?? null,
-      humanReviewRequired: r.human_review_required ?? true,
-    };
-  },
   /** GET /api/forecast/archive. available=false means no archive or a broken one (message says which); available=true with zero rows is an EMPTY archive. @returns {Promise<ArchiveStatus>} */
   archiveStatus: () => request("/api/forecast/archive"),
   /** @returns {Promise<VerificationReport>} */
@@ -407,6 +378,6 @@ export const ENDPOINTS = [
   "GET /api/solar/position", "GET /api/solar/day", "GET /api/solar/clearsky/day",
   "GET /api/weather/forecast", "GET /api/weather/observable", "GET /api/weather/observations", "GET /api/forecast/archive", "GET /api/forecast/verification", "GET /api/forecast/ensemble", "GET /api/forecast/models", "POST /api/forecast/capture", "GET /api/ml/bands",
   "GET /api/route", "GET /api/route/{id}/geojson", "GET /api/route/{id}/progress", "GET /api/route/{id}/trajectory", "GET /api/route/{id}/weather",
-  "GET /api/energy/forecast", "GET /api/strategy/scenarios", "GET /api/regulations", "GET /api/alerts",
+  "GET /api/energy/forecast", "GET /api/regulations", "GET /api/alerts",
   "GET /api/meteorologist/morning-briefing", "GET /api/meteorologist/risk-ahead", "GET /api/meteorologist/forecast-reliability", "POST /api/meteorologist/ask",
 ];

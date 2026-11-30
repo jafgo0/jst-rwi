@@ -199,14 +199,6 @@ export async function loadEnergy(force = false) {
     () => api.energyForecast({ hours, speedKmh: session.speedKmh }));
 }
 
-export async function loadScenarios(force = false) {
-  const p = activePoint();
-  if (!p) { block("scenarios", NO_POS, "GET /api/strategy/scenarios"); return; }
-  const soc = parseFloat(session.startSocPct);
-  const args = { speedKmh: session.speedKmh, startSoc: Number.isFinite(soc) ? Math.min(1, Math.max(0, soc / 100)) : undefined, hours: session.routeHours };
-  return load("scenarios", { endpoint: "GET /api/strategy/scenarios", paramsKey: `${posKey(p)}|${timeKey()}|${args.speedKmh}|${args.startSoc}|${args.hours}`, ttlMs: 120000, force }, () => api.scenarios(args));
-}
-
 export function loadBriefing(kind, force = false) {
   return load(`briefing:${kind}`, { endpoint: `GET /api/meteorologist/${kind}`, ttlMs: 60000, force }, () => api.briefing(kind));
 }

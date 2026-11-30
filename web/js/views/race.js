@@ -191,6 +191,6 @@ function alertsTile() {
     return h("ul", { class: "race-alerts" }, urgent.slice(0, 4).map((a) => h("li", { title: provenanceTitle(a.provenance) },
       severityChip(a.severity), " ", h("b", null, a.headline),
       a.recommended_action ? h("div", { class: "race-sub" }, a.recommended_action) : null)),
-      urgent.length > 4 ? h("li", null, h("a", { href: "#/alerts" }, `${urgent.length - 4} till`)) : null);
+      urgent.length > 4 ? h("li", null, h("a", { href: "#/varningar" }, `${urgent.length - 4} till`)) : null);
   }), { footer: h("footer", { class: "prov" }, "Plattformen rekommenderar, människor beslutar.") });
 }

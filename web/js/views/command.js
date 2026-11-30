@@ -2,7 +2,8 @@
  * View A - Race Command Center.
  * Position and mode, local+UTC time at the vehicle, next control stop, current
  * weather (observed and forecast side by side), modelled solar power, energy
- * summary, active alerts and the current recommendation.
+ * summary and active alerts. Decision support only: the platform recommends,
+ * humans decide; no scenario recommendation is shown here.
  * @module views/command
  */
 import { h, replace } from "../dom.js";
@@ -16,15 +17,15 @@ import { panel, kv, valueCell, numCell, textCell, kindChip, modeChip, chip, seve
 import {
   res, activeState, activePoint, effectiveTimeMs, isTimeFrozen, isSimulation, vehicleTimezone, displayRoute, signature, session, controlStops, routeProgress,
 } from "../store.js";
-import { loadProgress, loadForecast, loadObservations, loadEnergy, loadScenarios, loadSolar, loadRouteGeojson, loadAlerts, loadHealth, loadState, nearestStep } from "../loaders.js";
+import { loadProgress, loadForecast, loadObservations, loadEnergy, loadSolar, loadRouteGeojson, loadAlerts, loadHealth, loadState, nearestStep } from "../loaders.js";
 
-const KEYS = ["state", "health", "routes", "routeGeojson", "progress", "solarDay", "forecastNow", "observationsNow", "energy", "scenarios", "alerts"];
+const KEYS = ["state", "health", "routes", "routeGeojson", "progress", "solarDay", "forecastNow", "observationsNow", "energy", "alerts"];
 
 export function create(root) {
   const body = h("div");
   const ops = operatorControls();
-  root.append(h("div", { class: "view-head" }, h("h1", null, "Race Command Center"),
-    h("span", { class: "sub" }, "Current position, conditions, energy and recommendation")), body, ops.el);
+  root.append(h("div", { class: "view-head" }, h("h1", null, "System · Läge"),
+    h("span", { class: "sub" }, "Position, tid, väder, modellerad energi, varningar och operatörskontroller")), body, ops.el);
   let lastSig = "";
   const clock = setInterval(() => paintClocks(body), 1000);
 
@@ -32,7 +33,7 @@ export function create(root) {
     update() {
       loadSolar(); loadRouteGeojson(); loadProgress();
       loadForecast({ hours: 6, key: "forecastNow" }); loadObservations({ hours: 3, key: "observationsNow" });
-      loadEnergy(); loadScenarios(); loadAlerts(); loadHealth();
+      loadEnergy(); loadAlerts(); loadHealth();
       const sig = signature(KEYS);
       if (sig !== lastSig) { lastSig = sig; replace(body, layout()); paintClocks(body); }
       ops.sync();
@@ -53,8 +54,7 @@ function layout() {
   cell(7, weatherPanel());
   const right = cell(5, h("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } }, solarPanel(), energyPanel()));
   right.style.display = "block";
-  cell(6, recommendationPanel());
-  cell(6, alertsPanel());
+  cell(12, alertsPanel());
   cell(12, sourcesPanel());
   return g;
 }
@@ -181,7 +181,7 @@ function controlStopPanel() {
         ["Stop chainage", numCell(next.cumulative_distance_m / 1000, "km along route", { digits: 1 })],
         ["Mandatory dwell", next.mandatory_dwell_s !== null && next.mandatory_dwell_s !== undefined ? numCell(next.mandatory_dwell_s / 60, "min", { digits: 0 }) : textCell(null, "dwell not specified")],
         ["Remaining route", numCell((dr.info.total_distance_m - prog) / 1000, "km", { digits: 1 })],
-        ["ETA", h("span", null, textCell(null, "see Route view for ETA at an assumed speed"), " ", h("a", { href: "#/route" }, "open"))],
+        ["ETA", h("span", null, textCell(null, "see Route view for ETA at an assumed speed"), " ", h("a", { href: "#/rutt" }, "open"))],
       ], "tight")];
   }));
 }
@@ -270,41 +270,13 @@ function solarPanel() {
 /* ----------------------------------------------------------------- energy */
 
 function energyPanel() {
-  const sc = res("scenarios"), en = res("energy");
-  return panel("Energy summary", withResource(sc, (d) => {
-    const rec = d.recommendation;
-    const chosen = d.scenarios.find((x) => x.name === rec?.recommended_scenario) || null;
-    const rows = [["Battery state of charge now", textCell(null, "no live battery telemetry endpoint in the API")]];
-    if (chosen) {
-      rows.push(["Scenario start SoC", h("span", null, numCell(chosen.start_soc_fraction * 100, "%", { digits: 1, prov: chosen.provenance }), " ", chip("MODEL INPUT", "mute", "Start state of charge applied by the backend (echoed in scenario assumptions: " + JSON.stringify(d.assumptions?.start_soc_fraction ?? null) + "). Not a telemetry reading."))]);
-      rows.push(["Scenario end SoC", numCell(chosen.end_soc_fraction * 100, "%", { digits: 1, prov: chosen.provenance })]);
-      const ne = fmtEnergyWh(chosen.net_energy_wh);
-      rows.push(["Scenario net energy", numCell(ne.unit === "kWh" ? chosen.net_energy_wh / 1000 : chosen.net_energy_wh, ne.unit, { digits: ne.unit === "kWh" ? 2 : 0, prov: chosen.provenance })]);
-      rows.push(["Scenario", h("span", null, chosen.name, " ", chosen.feasible ? chip("FEASIBLE", "ok") : chip("INFEASIBLE", "crit"))]);
-    } else rows.push(["Recommended scenario", textCell(null, rec?.recommended_scenario ? "named scenario not in list" : "no scenario recommended")]);
-    if (en.data?.energy) {
-      const e = fmtEnergyWh(en.data.energy.energy_wh);
-      rows.push(["Modelled array energy (window)", numCell(e.unit === "kWh" ? en.data.energy.energy_wh / 1000 : en.data.energy.energy_wh, e.unit, { digits: e.unit === "kWh" ? 2 : 0, prov: en.data.energy.provenance })]);
-    }
-    return kv(rows, "tight");
-  }, { blockedNode: () => positionUnknown() }));
-}
-
-/* --------------------------------------------------------- recommendation */
-
-function recommendationPanel() {
-  const sc = res("scenarios");
-  return panel("Current recommendation", withResource(sc, (d) => {
-    const r = d.recommendation;
-    if (!r) return stateBox("unknown", "NO RECOMMENDATION", "GET /api/strategy/scenarios returned no recommendation object.");
-    return [
-      h("div", { style: { display: "flex", gap: "8px", alignItems: "center", marginBottom: "4px" } }, h("span", { class: "xl" }, r.headline), chip(`CONFIDENCE ${String(r.confidence).toUpperCase()}`, r.confidence === "high" ? "ok" : r.confidence === "medium" ? "watch" : "warn")),
-      h("div", null, r.rationale),
-      r.reevaluate_after_utc ? h("div", { class: "note", style: { marginTop: "4px" } }, `Re-evaluate after ${fmtUtc(r.reevaluate_after_utc)}`) : null,
-      r.uncertainty_notes?.length ? h("div", { class: "note warn", style: { marginTop: "4px" } }, `${r.uncertainty_notes.length} uncertainty note(s) - see `, h("a", { href: "#/strategy" }, "Energy & Strategy")) : null,
-      h("div", { class: "note", style: { marginTop: "4px" } }, "The platform recommends; the strategist decides."),
-    ];
-  }, { blockedNode: () => positionUnknown() }), { footer: res("scenarios").data?.recommendation ? provFooter(res("scenarios").data.recommendation.provenance) : null });
+  const en = res("energy");
+  const rows = [["Battery state of charge now", textCell(null, "no live battery telemetry endpoint in the API")]];
+  if (en.data?.energy) {
+    const e = fmtEnergyWh(en.data.energy.energy_wh);
+    rows.push(["Modelled array energy (window)", numCell(e.unit === "kWh" ? en.data.energy.energy_wh / 1000 : en.data.energy.energy_wh, e.unit, { digits: e.unit === "kWh" ? 2 : 0, prov: en.data.energy.provenance })]);
+  } else rows.push(["Modelled array energy (window)", textCell(null, en.status === "error" ? "energy endpoint error" : "not loaded")]);
+  return panel("Energy summary", kv(rows, "tight"));
 }
 
 /* ------------------------------------------------------------------ alerts */
@@ -321,7 +293,7 @@ function alertsPanel() {
       h("ul", { class: "plain", style: { listStyle: "none", paddingLeft: 0 } }, sorted.slice(0, 5).map((a) =>
         h("li", { title: provenanceTitle(a.provenance) }, severityChip(a.severity), " ", h("b", null, a.headline), " ", h("span", { class: "dim" }, `[${a.category}]`),
           a.recommended_action ? h("div", { class: "note" }, "Action: " + a.recommended_action) : null))),
-      list.length > 5 ? h("div", { class: "note" }, `${list.length - 5} more - `, h("a", { href: "#/alerts" }, "Alerts & Risk")) : h("a", { href: "#/alerts" }, "Alerts & Risk"),
+      list.length > 5 ? h("div", { class: "note" }, `${list.length - 5} more - `, h("a", { href: "#/varningar" }, "Alerts & Risk")) : h("a", { href: "#/varningar" }, "Alerts & Risk"),
     ];
   }, { label: "alerts" }));
 }

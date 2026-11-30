@@ -211,11 +211,23 @@ export const session = {
   routeHours: Number(prefs.get("routeHours", 10)) || 10,
   forecastHours: Number(prefs.get("forecastHours", 48)) || 48,
   provider: prefs.get("provider", ""),
-  /** Operator-entered start state of charge for scenario evaluation (%); blank = backend default. */
-  startSocPct: prefs.get("startSocPct", ""),
   /** Solar view: 0 = local day of the effective time, 1 = next day, ... (forecast covers 48 h) */
   solarDayOffset: Number(prefs.get("solarDayOffset", 0)) || 0,
 };
+
+/**
+ * Newest model run the dashboard has actually loaded (top-bar age chip). Set by the
+ * map grid loader from GridProvenance; null fields mean nothing has been loaded yet.
+ */
+export const forecastRun = { model: null, initUtc: null, provider: null, source: null };
+
+/** Record a loaded model run; ignored when the run has no init time. */
+export function noteForecastRun({ model, initUtc, provider, source }) {
+  if (!initUtc) return;
+  if (forecastRun.model === model && forecastRun.initUtc === initUtc) return;
+  Object.assign(forecastRun, { model: model || null, initUtc, provider: provider || null, source: source || null });
+  notify();
+}
 
 export function setSession(patch) {
   Object.assign(session, patch);

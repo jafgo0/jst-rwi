@@ -12,7 +12,7 @@ import { h, replace } from "../dom.js";
 import { api } from "../api.js";
 import { cfg, mapStyleUrl, prefs } from "../settings.js";
 import { DASH, compass, fmtLocal, fmtNum, fmtUtc, nowMs } from "../format.js";
-import { res, activePoint, displayRoute, controlStops, vehicleTimezone, signature, effectiveTimeMs } from "../store.js";
+import { res, activePoint, displayRoute, controlStops, vehicleTimezone, signature, effectiveTimeMs, noteForecastRun } from "../store.js";
 import { loadRoutes, loadRouteGeojson } from "../loaders.js";
 
 const KEYS = ["state", "routes", "routeGeojson"];
@@ -260,6 +260,7 @@ export function create(root) {
       const g = await api.mapGrid({ model, routeId: routeId || undefined });
       if (destroyed || gridKey !== key) return;
       grid = g; gridErr = g.available ? "" : (g.message || "modellen är inte tillgänglig");
+      if (g.available) noteForecastRun({ model: g.provenance?.model_name, initUtc: g.provenance?.init_time_utc, provider: g.provenance?.provider, source: "GET /api/map/grid" });
     } catch (e) {
       if (destroyed || gridKey !== key) return;
       grid = null; gridErr = e?.message || String(e);

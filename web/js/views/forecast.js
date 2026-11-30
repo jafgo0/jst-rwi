@@ -9,8 +9,8 @@ import { h, replace } from "../dom.js";
 import { DASH, fmtNum, fmtUtc, VARS, varLabel, varUnit, toMs, fmtDuration } from "../format.js";
 import { panel, kindChip, chip, withResource, positionUnknown, stateBox, valueCell, textCell, ageSpan, table } from "../ui.js";
 import { res, activePoint, vehicleTimezone, effectiveTimeMs, session, setSession, signature, notify } from "../store.js";
-import { loadForecast, loadObservations, nearestStep, loadArchive, loadVerification, loadEnsemble, loadModels, loadMlBands } from "../loaders.js";
-import { qualityState, qualitySignature, verificationPanel, ensemblePanel, modelsPanel, mlBandsPanel } from "./forecastquality.js";
+import { loadForecast, loadObservations, nearestStep, loadArchive, loadEnsemble, loadModels, loadMlBands } from "../loaders.js";
+import { qualityState, qualitySignature, ensemblePanel, modelsPanel, mlBandsPanel } from "./forecastquality.js";
 import { chartHost, styleLegend } from "../charts.js";
 import { alignMaps, pointsOf } from "../seriesutil.js";
 
@@ -31,7 +31,7 @@ export function create(root) {
     h("div", { class: "field" }, h("label", null, "Horizon"), hoursSel), h("div", { class: "field" }, h("label", null, "Provider"), provSel),
     h("button", { class: "btn", onclick: () => { loadForecast({ hours: session.forecastHours, provider: session.provider, force: true }); loadObservations({ hours: 24, force: true }); } }, "Refresh"));
   const body = h("div");
-  root.append(h("div", { class: "view-head" }, h("h1", null, "Forecast Center"), h("span", { class: "sub" }, "Observed and predicted series are never merged: the dashed rule marks the boundary")), controls, body);
+  root.append(h("div", { class: "view-head" }, h("h1", null, "Prognos · Väder"), h("span", { class: "sub" }, "Mätt (heldragen) och prognos (streckad) slås aldrig ihop. Träffsäkerhet: se Verifiering.")), controls, body);
   const charts = chartHost();
   let lastSig = "", lastProv = "";
 
@@ -46,9 +46,9 @@ export function create(root) {
     update() {
       syncProviders();
       loadForecast({ hours: session.forecastHours, provider: session.provider }); loadObservations({ hours: 24 });
-      loadArchive(); loadVerification({ days: qualityState.days }); loadEnsemble({ variable: qualityState.ensembleVariable, hours: session.forecastHours }); loadModels({ variable: qualityState.modelVariable, hours: session.forecastHours }); loadMlBands({ variable: qualityState.mlVariable, hours: session.forecastHours });
+      loadArchive(); loadEnsemble({ variable: qualityState.ensembleVariable, hours: session.forecastHours }); loadModels({ variable: qualityState.modelVariable, hours: session.forecastHours }); loadMlBands({ variable: qualityState.mlVariable, hours: session.forecastHours });
       for (const p of cmpState.providers) loadForecast({ hours: session.forecastHours, provider: p, key: "cmp:" + p });
-      const sig = signature(["state", "forecast", "observations", "observable", "health", "archive", "verification", "ensemble", "models", "mlbands", ...cmpState.providers.map((p) => "cmp:" + p)], cmpState.variable + cmpState.providers.join() + qualitySignature());
+      const sig = signature(["state", "forecast", "observations", "observable", "health", "archive", "ensemble", "models", "mlbands", ...cmpState.providers.map((p) => "cmp:" + p)], cmpState.variable + cmpState.providers.join() + qualitySignature());
       if (sig === lastSig) return;
       lastSig = sig; charts.destroyAll();
       replace(body, layout(charts, () => { lastSig = ""; }));
@@ -74,7 +74,7 @@ function layout(charts, invalidate) {
   const nowS = effectiveTimeMs() / 1000;
   const { tz } = vehicleTimezone(); const utc = session.timeBasis === "utc";
   for (const c of CHARTS) grid.append(chartPanel(c, fc.data, ob.data, nowS, tz, utc, charts));
-  wrap.append(grid, ensemblePanel(charts), mlBandsPanel(charts), modelsPanel(charts), verificationPanel(), comparePanel(charts, invalidate));
+  wrap.append(grid, ensemblePanel(charts), mlBandsPanel(charts), modelsPanel(charts), comparePanel(charts, invalidate));
   return wrap;
 }
 
