@@ -33,6 +33,7 @@ import * as alerts from "./views/alerts.js";
 import * as history from "./views/history.js";
 import * as briefing from "./views/briefing.js";
 import * as verifiering from "./views/verifiering.js";
+import * as system from "./views/system.js";
 
 const VIEWS = [
   { id: "race", title: "Race", mod: race },
@@ -43,6 +44,7 @@ const VIEWS = [
   { id: "briefing", title: "Briefing", mod: briefing },
   { id: "verifiering", title: "Verifiering", mod: verifiering },
   { id: "system", title: "System", mod: tabbed("system", [
+    { id: "oversikt", label: "Översikt", mod: system },
     { id: "lage", label: "Läge", mod: command },
     { id: "arkiv", label: "Arkiv", mod: history },
   ]) },

@@ -77,11 +77,14 @@ export async function load(key, o, fetcher) {
       if (r.paramsKey !== pk) return r; // superseded by a newer request
       const sig = safeSig(stableView(key, data));
       const changed = sig !== r._sig || r.error !== null || r.status !== "ok";
+      if (key === "state") noteFixChange(r.data, data);
       r.data = data; r._sig = sig; r.error = null; r.status = "ok"; r.loadedAt = nowMs();
+      noteOutcome(key, o.endpoint, null);
       if (changed) notify();
     } catch (e) {
       if (r.paramsKey !== pk) return r;
       r.error = e; r.status = "error";
+      noteOutcome(key, o.endpoint, e);
       notify();
     } finally {
       inflight.delete(key);
@@ -120,6 +123,43 @@ function stableView(key, data) {
     });
   }
   return data;
+}
+
+/* ---------------------------------------------------------------- event log */
+
+/**
+ * Browser-session event log: endpoint failures and recoveries, and position
+ * fix mode/source changes, newest first. The backend has no event log; this
+ * records only what this tab itself observed while it was open.
+ * @type {{atMs:number, kind:"error"|"ok"|"info", text:string, key:string}[]}
+ */
+export const events = [];
+const EVENT_CAP = 200;
+const lastOutcome = new Map();
+
+/** Append one event (newest first, capped). */
+export function logEvent(kind, text, key = "") {
+  events.unshift({ atMs: Date.now(), kind, text, key });
+  if (events.length > EVENT_CAP) events.length = EVENT_CAP;
+}
+
+function noteOutcome(key, endpoint, err) {
+  const prev = lastOutcome.get(key);
+  if (err) {
+    if (prev !== "error") logEvent("error", `${endpoint} misslyckades: ${err.message || err.kind || "okänt fel"}`, key);
+    lastOutcome.set(key, "error");
+  } else {
+    if (prev === "error") logEvent("ok", `${endpoint} svarar igen`, key);
+    lastOutcome.set(key, "ok");
+  }
+}
+
+function noteFixChange(before, after) {
+  const a = before?.fix, b = after?.fix;
+  const was = a ? `${a.mode || "?"}/${a.source || "?"}` : "ingen fix";
+  const now = b ? `${b.mode || "?"}/${b.source || "?"}` : "ingen fix";
+  if (before && was !== now) logEvent("info", `Positionskälla ändrad: ${was} → ${now}`, "state");
+  else if (!before) logEvent("info", `Positionskälla vid start: ${now}`, "state");
 }
 
 /** Mark a resource as intentionally not requested (e.g. no position). */

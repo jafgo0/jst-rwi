@@ -156,6 +156,21 @@ export function loadVerification({ days = 30, provider = "", key = "verification
     () => api.verification({ days, provider: provider || undefined }));
 }
 
+/** Saved ML model versions with holdout metrics (no position needed). */
+export function loadMlScores(force = false) {
+  return load("mlScores", { endpoint: "GET /api/ml/scores", ttlMs: 300000, force }, () => api.mlScores());
+}
+
+/** Verification against accepted truth sources, per variable (reads the archive). */
+export function loadTruthVerification(force = false) {
+  return load("truthVerification", { endpoint: "GET /api/v1/verification", ttlMs: 300000, force }, () => api.truthVerification());
+}
+
+/** Himawari slot freshness (no position needed). */
+export function loadSatelliteStatus(force = false) {
+  return load("satStatus", { endpoint: "GET /api/satellite/status", ttlMs: 60000, force }, () => api.satelliteStatus());
+}
+
 /** Ensemble spread for one variable at the active position (51 ECMWF IFS members). */
 export async function loadEnsemble({ variable = "ghi", hours = 48, force = false } = {}) {
   const p = activePoint();

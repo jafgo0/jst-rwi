@@ -378,6 +378,12 @@ export const api = {
   /** Several numerical models side by side. @returns {Promise<ModelComparison>} */
   models: ({ variable, lat, lon, hours, models }) => request("/api/forecast/models", { params: { variable, lat, lon, hours, models: models?.join(",") }, timeoutMs: 90000 }),
   /** EXPERIMENTAL (ADR 0008): ML P10/P50/P90, or status "no_model"/"not_applicable" with the reason. */
+  /** Holdout metrics per saved ML model version, oldest first; [] when nothing is trained. */
+  mlScores: () => request("/api/ml/scores"),
+  /** Per-variable verification against accepted truth sources (BSRN, on-board pyranometer). */
+  truthVerification: () => request("/api/v1/verification", { timeoutMs: 60000 }),
+  /** Latest Himawari slot, its age and the nominal cadence. */
+  satelliteStatus: () => request("/api/satellite/status"),
   mlBands: ({ variable, lat, lon, hours }) => request("/api/ml/bands", { params: { variables: variable, lat, lon, hours }, timeoutMs: 60000 }),
   /** Operator action: runs one capture cycle NOW. Makes real provider calls. @returns {Promise<CaptureResult>} */
   capture: (sites) => request("/api/forecast/capture", { method: "POST", params: { sites }, headers: secretHeaders(), timeoutMs: 180000 }),
@@ -395,7 +401,7 @@ export const api = {
 export const ENDPOINTS = [
   "GET /api/health", "GET /api/state", "POST /api/state/position", "POST /api/state/time",
   "GET /api/solar/position", "GET /api/solar/day", "GET /api/solar/clearsky/day",
-  "GET /api/weather/forecast", "GET /api/weather/observable", "GET /api/weather/observations", "GET /api/forecast/archive", "GET /api/forecast/verification", "GET /api/forecast/ensemble", "GET /api/forecast/models", "POST /api/forecast/capture", "GET /api/ml/bands",
+  "GET /api/weather/forecast", "GET /api/weather/observable", "GET /api/weather/observations", "GET /api/forecast/archive", "GET /api/forecast/verification", "GET /api/forecast/ensemble", "GET /api/forecast/models", "POST /api/forecast/capture", "GET /api/ml/bands", "GET /api/ml/scores", "GET /api/v1/verification", "GET /api/satellite/status",
   "GET /api/map/grid", "GET /api/map/layer", "GET /api/map/fires", "GET /api/satellite/field", "GET /api/satellite/nowcast", "GET /api/v1/fronts",
   "GET /api/route", "GET /api/route/{id}/geojson", "GET /api/route/{id}/progress", "GET /api/route/{id}/trajectory", "GET /api/route/{id}/weather",
   "GET /api/energy/forecast", "GET /api/regulations", "GET /api/alerts",
