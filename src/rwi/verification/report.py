@@ -8,6 +8,7 @@ from datetime import datetime
 from rwi.contracts import (
     ForecastArchive,
     ForecastObservationPair,
+    Route,
     VerificationReport,
     VerificationScore,
 )
@@ -21,6 +22,11 @@ from rwi.verification.metrics import (
     score_pairs,
     validate_buckets,
 )
+from rwi.verification.segments import (
+    DEFAULT_ON_ROUTE_TOLERANCE_M,
+    DEFAULT_SEGMENT_LENGTH_M,
+    score_pairs_by_segment,
+)
 
 
 def verify(
@@ -31,6 +37,9 @@ def verify(
     providers: Sequence[str] | None = None,
     lead_time_buckets_s: Sequence[tuple[float, float]] | None = None,
     now: datetime | None = None,
+    route: Route | None = None,
+    segment_length_m: float = DEFAULT_SEGMENT_LENGTH_M,
+    on_route_tolerance_m: float = DEFAULT_ON_ROUTE_TOLERANCE_M,
 ) -> VerificationReport:
     """Score every requested variable using pairs from ``archive``.
 
@@ -38,6 +47,9 @@ def verify(
     pairs and thin buckets are all stated in ``notes``; nothing is dropped
     silently. ``period`` is the requested window when given, otherwise the span
     of valid times actually scored (first to last valid time).
+
+    With ``route``, the same pairs are also scored per route segment of their
+    observation point into ``segment_scores``; ``scores`` stays pooled.
     """
     if not variables:
         raise ValueError("verify needs at least one variable")
@@ -52,6 +64,7 @@ def verify(
 
     notes: list[str] = []
     scores: list[VerificationScore] = []
+    segment_scores: list[VerificationScore] = []
     pair_count = 0
     valid_times: list[datetime] = []
 
@@ -106,6 +119,23 @@ def verify(
         scores.extend(var_scores)
         if not var_scores:
             notes.append(f"{variable}: pairs retrieved but none could be scored")
+        if route is not None:
+            seg = score_pairs_by_segment(
+                pairs,
+                route=route,
+                variable=variable,
+                unit=unit,
+                segment_length_m=segment_length_m,
+                tolerance_m=on_route_tolerance_m,
+                lead_time_buckets_s=buckets,
+                now=computed_at,
+            )
+            segment_scores.extend(seg.scores)
+            if seg.off_route:
+                notes.append(
+                    f"{variable}: {seg.off_route} pair(s) observed more than "
+                    f"{on_route_tolerance_m:.0f} m from route {route.id}; not in any segment"
+                )
         for s in var_scores:
             tag = (
                 f"{variable} {s.provider}/{s.model_name or '-'} "
@@ -137,4 +167,5 @@ def verify(
         pair_count=pair_count,
         variables=unique_variables,
         notes=notes,
+        segment_scores=segment_scores,
     )

@@ -157,7 +157,10 @@ degrades to "verification unavailable", never breaks a weather request.
 def score_pairs(pairs: Sequence[ForecastObservationPair], *, variable: str,
                 unit: str, lead_time_buckets_s: Sequence[tuple[float, float]] | None = None,
                 now: datetime | None = None) -> list[VerificationScore]
-def verify(archive, *, variables, period=None, providers=None) -> VerificationReport
+def verify(archive, *, variables, period=None, providers=None, route=None,
+           segment_length_m=100_000.0, on_route_tolerance_m=5_000.0) -> VerificationReport
+def score_pairs_by_segment(pairs, *, route, variable, unit, segment_length_m=100_000.0,
+                           tolerance_m=5_000.0, ...) -> SegmentScoring  # rwi.verification.segments
 def persistence_baseline(pairs) -> float | None
 def bias_correction(scores, *, variable, provider, model_name, lead_time_s) -> float | None
 def apply_bias_correction(series: WeatherSeries, scores) -> WeatherSeries
@@ -165,7 +168,9 @@ def apply_bias_correction(series: WeatherSeries, scores) -> WeatherSeries
 Hard requirements: MAE, RMSE and bias computed per variable **and lead-time
 bucket**; skill stated against the persistence baseline; `sample_count` on
 every score; wind direction scored with circular differences, never linear;
-a bias correction is returned only where `is_meaningful` holds.
+a bias correction is returned only where `is_meaningful` holds. With a `route`, the same
+pairs are re-scored per route segment of the observation point into
+`VerificationReport.segment_scores` (never into `scores`); see `docs/science/verification.md` §12.
 
 ### `rwi.ensemble`
 ```python

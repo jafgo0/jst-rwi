@@ -3381,6 +3381,12 @@
             },
             "type": "array"
           },
+          "segment_scores": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationScore"
+            },
+            "type": "array"
+          },
           "variables": {
             "default": [],
             "items": {
@@ -3492,6 +3498,36 @@
             "anyOf": [
               {
                 "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route_segment_m": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
               },
               {
                 "type": "null"
@@ -4225,6 +4261,32 @@
                   "type": "null"
                 }
               ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "route_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "segment_km",
+            "required": false,
+            "schema": {
+              "default": 100.0,
+              "maximum": 1000.0,
+              "minimum": 1.0,
+              "type": "number"
             }
           }
         ],

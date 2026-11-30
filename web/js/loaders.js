@@ -151,9 +151,10 @@ export function loadArchive(force = false) {
 }
 
 /** Measured forecast skill by variable and lead time (needs no position: it reads the archive). */
-export function loadVerification({ days = 30, provider = "", key = "verification", force = false } = {}) {
-  return load(key, { endpoint: "GET /api/forecast/verification", paramsKey: `${days}|${provider}`, ttlMs: 60000, force },
-    () => api.verification({ days, provider: provider || undefined }));
+export function loadVerification({ days = 30, provider = "", routeId = "", segmentKm = 100, key = "verification", force = false } = {}) {
+  // routeId adds segment_scores (per route segment of the observation points); pooled scores are unchanged.
+  return load(key, { endpoint: "GET /api/forecast/verification", paramsKey: `${days}|${provider}|${routeId}|${routeId ? segmentKm : ""}`, ttlMs: 60000, force },
+    () => api.verification({ days, provider: provider || undefined, routeId: routeId || undefined, segmentKm }));
 }
 
 /** Saved ML model versions with holdout metrics (no position needed). */

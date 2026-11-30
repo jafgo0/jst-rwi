@@ -240,3 +240,32 @@ JASA 102, 359–378.
 | `pinball_loss` | tested |
 | `crps_quantiles` | tested; science test: N(0,1) at y=0 → 0.2337 |
 | `crps_ensemble` | tested against brute force and the same science reference |
+
+## 12. Scores per route segment
+
+`verify(..., route=...)` (and `GET /api/forecast/verification?route_id=…&segment_km=…`) re-scores
+the same pairs per stretch of road, for the Verifiering heatmap. `rwi.verification.segments`:
+
+* A pair is placed by its **observation point** (where the truth was measured), projected onto the
+  route with `project_onto_route`. The forecast point is not used: the question is "how wrong was
+  the forecast for this stretch", and the stretch is where the truth came from.
+* An observation farther than the on-route tolerance (default 5 km) from the road is in no segment.
+  `verify` writes a note with the count per variable. A station 30 km off the highway says nothing
+  about the highway.
+* Segments are half-open `[k·L, (k+1)·L)` along the route, `L` = `segment_length_m` (default
+  100 km, minimum 1 km); the last one ends at `total_distance_m` and also holds the end point.
+* Each segment is scored with `score_pairs`, so metrics, buckets, circular handling, persistence and
+  `is_meaningful` are exactly those of sections 1–6. Each score carries `route_id`,
+  `route_segment_m` and says the segmentation in its provenance `processing`.
+* Segment scores go in `VerificationReport.segment_scores`, never in `scores`. Every consumer of
+  pooled skill (fusion weights, bias correction, calibration) reads `scores` only, so no pair is
+  counted twice.
+
+Limitations: splitting the pairs makes every cell smaller, so most cells stay below the
+`is_meaningful` threshold far longer than the pooled score; the dashboard leaves those unshaded.
+Segment boundaries are arbitrary distances, not weather regimes or control stops.
+
+| Function | Status |
+|---|---|
+| `score_pairs_by_segment` | tested |
+| 5 km on-route tolerance | implemented, not validated |

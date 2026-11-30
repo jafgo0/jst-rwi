@@ -16,7 +16,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from rwi.api.capability import require_attr
-from rwi.api.deps import LatQuery, LonQuery, resolve_point
+from rwi.api.deps import (
+    LatQuery,
+    LonQuery,
+    RouteRepository,
+    get_route_repository,
+    resolve_point,
+)
 from rwi.api.security import require_shared_secret
 from rwi.config import Settings, get_settings
 from rwi.contracts import (
@@ -31,6 +37,7 @@ router = APIRouter(prefix="/api/forecast", tags=["forecast intelligence"])
 
 StoreDep = Annotated[StateStore, Depends(get_state_store)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+RepoDep = Annotated[RouteRepository, Depends(get_route_repository)]
 
 
 class ArchiveStatus(BaseModel):
@@ -93,14 +100,21 @@ async def read_archive_status(settings: SettingsDep) -> Any:
 @router.get("/verification", response_model=VerificationReport)
 async def read_verification(
     settings: SettingsDep,
+    repo: RepoDep,
     variables: Annotated[str | None, Query(description="comma-separated canonical names")] = None,
     days: Annotated[float, Query(gt=0.0, le=400.0)] = 30.0,
     provider: Annotated[str | None, Query()] = None,
+    route_id: Annotated[
+        str | None,
+        Query(description="also score per segment of this route into segment_scores"),
+    ] = None,
+    segment_km: Annotated[float, Query(ge=1.0, le=1000.0)] = 100.0,
 ) -> Any:
-    """Measured forecast skill, by variable and lead time.
+    """Measured forecast skill, by variable and lead time (and route segment).
 
     Returns a report with an empty score list and an explaining note when there
-    is not yet enough history - never an invented score.
+    is not yet enough history - never an invented score. ``route_id`` adds
+    DERIVED per-segment scores placed by observation point; unknown route -> 404.
     """
     verify: Any = require_attr("rwi.verification", "verify", capability="forecast verification")
     names = (
@@ -108,6 +122,7 @@ async def read_verification(
         if variables
         else ("temperature_2m", "wind_speed_10m", "cloud_cover", "ghi")
     )
+    route = repo.get(route_id) if route_id else None
     now = utc_now()
     period = TimeWindow(start_utc=now - timedelta(days=days), end_utc=now)
     archive = _open_archive(settings)
@@ -117,6 +132,8 @@ async def read_verification(
             variables=names,
             period=period,
             providers=[provider] if provider else None,
+            route=route,
+            segment_length_m=segment_km * 1000.0,
         )
     finally:
         archive.close()
@@ -127,9 +144,7 @@ class EnsembleResponse(BaseModel):
     variable: str
     member_count: int
     model_name: str | None
-    caveat: str = Field(
-        description="what the spread does and does not mean; the UI must show this"
-    )
+    caveat: str = Field(description="what the spread does and does not mean; the UI must show this")
 
 
 @router.get("/ensemble", response_model=EnsembleResponse)
@@ -148,9 +163,7 @@ async def read_ensemble(
     afterwards.
     """
     summarise: Any = require_attr("rwi.ensemble", "summarise", capability="ensemble forecasting")
-    note: Any = require_attr(
-        "rwi.ensemble", "spread_skill_note", capability="ensemble forecasting"
-    )
+    note: Any = require_attr("rwi.ensemble", "spread_skill_note", capability="ensemble forecasting")
     available: Any = require_attr(
         "rwi.providers.registry", "available_providers", capability="weather providers"
     )

@@ -804,9 +804,7 @@ class AlertConfidence(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     probability: float | None = Field(default=None, ge=0.0, le=1.0)
-    method: str = Field(
-        description="e.g. 'ensemble_member_fraction', 'deterministic_threshold'"
-    )
+    method: str = Field(description="e.g. 'ensemble_member_fraction', 'deterministic_threshold'")
     sample_size: int | None = Field(default=None, ge=1, description="ensemble members used")
     calibrated: bool = False
     note: str | None = None
@@ -839,8 +837,6 @@ class Alert(BaseModel):
     provenance: Provenance
     impact: AlertImpact | None = None
     confidence: AlertConfidence | None = None
-
-
 
 
 # ---------------------------------------------------------------------------
@@ -938,6 +934,14 @@ class VerificationScore(BaseModel):
     )
     unit: str
     period: TimeWindow | None = None
+    route_id: str | None = Field(
+        default=None, description="route the segment is measured along; None = not segmented"
+    )
+    route_segment_m: tuple[float, float] | None = Field(
+        default=None,
+        description="half-open [start, end) distance along the route (m) of the observation "
+        "points this score covers; None = pooled over all locations",
+    )
     provenance: Provenance
 
     @property
@@ -961,6 +965,11 @@ class VerificationReport(BaseModel):
     pair_count: int = Field(ge=0)
     variables: tuple[str, ...] = ()
     notes: list[str] = Field(default_factory=list)
+    segment_scores: list[VerificationScore] = Field(
+        default_factory=list,
+        description="the same pairs re-scored per route segment (route_segment_m set); kept "
+        "apart from ``scores`` so consumers of pooled skill never count a pair twice",
+    )
 
     @property
     def has_evidence(self) -> bool:
@@ -1009,8 +1018,7 @@ class EnsembleSummary(BaseModel):
             upper=upper,
             interval_probability=probability,
             method=(
-                f"ensemble_spread ({self.member_count} members, "
-                f"{self.model_name or self.provider})"
+                f"ensemble_spread ({self.member_count} members, {self.model_name or self.provider})"
             ),
         )
 
@@ -1319,15 +1327,20 @@ class BatteryTelemetry(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     time_utc: datetime
-    state_of_charge_fraction: float | None = Field(default=None, ge=0.0, le=1.0,
-        description="BMS estimate, 0..1. None when the BMS has not published one yet.")
+    state_of_charge_fraction: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="BMS estimate, 0..1. None when the BMS has not published one yet.",
+    )
     pack_voltage_v: float | None = Field(default=None, ge=0.0, le=200.0)
     pack_current_a: float | None = Field(
         default=None, description="positive = discharging, negative = charging"
     )
     pack_power_w: float | None = None
-    pack_energy_wh: float | None = Field(default=None, ge=0.0,
-        description="energy in the pack right now, when the BMS reports it")
+    pack_energy_wh: float | None = Field(
+        default=None, ge=0.0, description="energy in the pack right now, when the BMS reports it"
+    )
     min_cell_voltage_v: float | None = None
     max_cell_voltage_v: float | None = None
     min_cell_temperature_c: float | None = None
@@ -1342,13 +1355,16 @@ class ArrayTelemetry(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     time_utc: datetime
-    total_power_w: float | None = Field(default=None, ge=0.0,
-        description="sum across all MPPTs, if reported")
-    per_group_power_w: dict[str, float] = Field(default_factory=dict,
-        description="power per MPPT group; keys match ArrayConfig cell groups")
+    total_power_w: float | None = Field(
+        default=None, ge=0.0, description="sum across all MPPTs, if reported"
+    )
+    per_group_power_w: dict[str, float] = Field(
+        default_factory=dict, description="power per MPPT group; keys match ArrayConfig cell groups"
+    )
     bus_voltage_v: float | None = None
-    cell_temperature_c: float | None = Field(default=None,
-        description="measured on-array temperature sensor, if present")
+    cell_temperature_c: float | None = Field(
+        default=None, description="measured on-array temperature sensor, if present"
+    )
     provenance: Provenance
 
 
@@ -1358,10 +1374,14 @@ class MotorTelemetry(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     time_utc: datetime
-    speed_mps: float | None = Field(default=None, ge=0.0,
-        description="vehicle ground speed from the motor controller / wheel sensor")
-    bus_power_w: float | None = Field(default=None,
-        description="power draw from the bus; negative = regen if the car has it")
+    speed_mps: float | None = Field(
+        default=None,
+        ge=0.0,
+        description="vehicle ground speed from the motor controller / wheel sensor",
+    )
+    bus_power_w: float | None = Field(
+        default=None, description="power draw from the bus; negative = regen if the car has it"
+    )
     motor_current_a: float | None = None
     motor_rpm: float | None = None
     provenance: Provenance
@@ -1384,8 +1404,11 @@ class VehicleTelemetrySample(BaseModel):
     battery: BatteryTelemetry | None = None
     array: ArrayTelemetry | None = None
     motor: MotorTelemetry | None = None
-    aggregation_window_s: float | None = Field(default=None, ge=0.0,
-        description="width of the window used to stitch sub-frames into this sample")
+    aggregation_window_s: float | None = Field(
+        default=None,
+        ge=0.0,
+        description="width of the window used to stitch sub-frames into this sample",
+    )
     provenance: Provenance
 
 
@@ -1401,11 +1424,13 @@ class TelemetryGap(BaseModel):
 
     start_utc: datetime
     end_utc: datetime
-    expected_cadence_s: float = Field(gt=0.0,
-        description="what cadence the source normally delivers")
+    expected_cadence_s: float = Field(
+        gt=0.0, description="what cadence the source normally delivers"
+    )
     missing_samples_estimate: int = Field(ge=0)
-    reason: str | None = Field(default=None,
-        description="e.g. 'radio dropout', 'MongoDB connection lost', 'end of file'")
+    reason: str | None = Field(
+        default=None, description="e.g. 'radio dropout', 'MongoDB connection lost', 'end of file'"
+    )
 
     @property
     def duration_s(self) -> float:

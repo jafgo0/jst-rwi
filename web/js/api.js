@@ -372,7 +372,7 @@ export const api = {
   /** GET /api/forecast/archive. available=false means no archive or a broken one (message says which); available=true with zero rows is an EMPTY archive. @returns {Promise<ArchiveStatus>} */
   archiveStatus: () => request("/api/forecast/archive"),
   /** @returns {Promise<VerificationReport>} */
-  verification: ({ variables, days, provider }) => request("/api/forecast/verification", { params: { variables: variables?.join(","), days, provider }, timeoutMs: 60000 }),
+  verification: ({ variables, days, provider, routeId, segmentKm }) => request("/api/forecast/verification", { params: { variables: variables?.join(","), days, provider, route_id: routeId, segment_km: routeId ? segmentKm : undefined }, timeoutMs: 60000 }),
   /** Ensemble spread from members that actually ran. @returns {Promise<EnsembleResponse>} */
   ensemble: ({ variable, lat, lon, hours }) => request("/api/forecast/ensemble", { params: { variable, lat, lon, hours }, timeoutMs: 60000 }),
   /** Several numerical models side by side. @returns {Promise<ModelComparison>} */

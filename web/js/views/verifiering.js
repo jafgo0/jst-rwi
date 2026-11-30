@@ -9,11 +9,11 @@
 import { h, replace } from "../dom.js";
 import { DASH, fmtNum, fmtUtc, fmtDuration, varLabel, varUnit } from "../format.js";
 import { panel, kv, numCell, textCell, kindChip, chip, stateBox, table, details, ageSpan, withResource, positionUnknown } from "../ui.js";
-import { res, signature, notify } from "../store.js";
+import { res, signature, notify, displayRoute } from "../store.js";
 import { loadArchive, loadVerification, loadSatcorps, loadGhiBias, loadMlScores, loadTruthVerification, loadBsrn } from "../loaders.js";
 import { MIN_SAMPLES, qualityState, qualitySignature, isProvisional } from "./forecastquality.js";
 
-const KEYS = ["state", "archive", "verification", "satcorps", "ghiBias", "mlScores", "truthVerification", "bsrn"];
+const KEYS = ["state", "routes", "archive", "verification", "satcorps", "ghiBias", "mlScores", "truthVerification", "bsrn"];
 
 export function create(root) {
   const body = h("div");
@@ -22,9 +22,9 @@ export function create(root) {
   let lastSig = "";
   return {
     update() {
-      loadArchive(); loadVerification({ days: qualityState.days }); loadSatcorps(); loadGhiBias();
+      loadArchive(); loadVerification({ days: qualityState.days, routeId: displayRoute()?.id || "", segmentKm: segState.km }); loadSatcorps(); loadGhiBias();
       loadMlScores(); loadTruthVerification(); loadBsrn();
-      const sig = signature(KEYS, qualitySignature());
+      const sig = signature(KEYS, `${qualitySignature()}|${JSON.stringify(segState)}`);
       if (sig === lastSig) return;
       lastSig = sig;
       replace(body, h("div", null,
@@ -126,12 +126,78 @@ function leadPanel() {
 
 /* ------------------------------------------------- 2. fel per ruttsegment */
 
+/** Heatmap choices; variable/source fall back to the first present when the chosen one has no scores. */
+const segState = { km: 100, variable: "", source: "" };
+const segLabel = ([a, b]) => `${fmtNum(a / 1000, 0)}–${fmtNum(b / 1000, 0)} km`;
+const srcKey = (s) => `${s.provider}|${s.model_name || ""}`;
+
+/** One heatmap cell: MAE shaded against the table's largest evidenced MAE; provisional cells stay unshaded. */
+function heatCell(sc, maxMae) {
+  if (!sc) return textCell(null, "inga par");
+  const prov = isProvisional(sc);
+  const u = unitLabel(sc.unit || varUnit(sc.variable));
+  const dec = Math.abs(sc.mean_absolute_error ?? 0) < 10 ? 2 : 1;
+  const f = (v) => (v == null || !Number.isFinite(v) ? DASH : fmtNum(v, dec));
+  const share = !prov && maxMae > 0 && Number.isFinite(sc.mean_absolute_error) ? sc.mean_absolute_error / maxMae : null;
+  const style = share == null
+    ? { outline: "1px dashed var(--border)", padding: "2px 4px" }
+    : { background: `color-mix(in srgb, var(--crit) ${Math.round(8 + 52 * share)}%, transparent)`, padding: "2px 4px" };
+  const skill = sc.skill_vs_persistence;
+  return h("div", { style, title: `bias ${f(sc.bias)} ${u} · RMSE ${f(sc.root_mean_square_error)} ${u} · persistens-MAE ${f(sc.persistence_mae)} ${u}\n${sc.provenance?.processing || ""}` },
+    h("div", null, h("b", { class: "num" }, f(sc.mean_absolute_error)), ` ${u}`),
+    h("div", { class: "note" }, `n = ${sc.sample_count}`, prov ? " · PRELIMINÄR" : "",
+      Number.isFinite(skill) && skill < 0 ? h("span", { style: { color: "var(--crit)" } }, ` · skill −${fmtNum(-skill, 2)}`) : ""));
+}
+
 function segmentPanel() {
-  return panel("Fel per ruttsegment", [
-    stateBox("unknown", "Ingen värmekarta", "Verifierings-API:t poängsätter per variabel, modell och ledtid men anger inte var längs rutten paren kommer ifrån. Utan position per par går felet inte att fördela på segment, och ingen värmekarta ritas."),
-    details("Vad som krävs",
-      h("div", { class: "note" }, "VerificationScore (src/rwi/contracts.py) saknar fält för position eller ruttavstånd. En kontraktsändring behövs: t.ex. en ruttsegment-hink per poäng, beräknad i backend från parens position. Det är ett beslut för kontraktsägaren, inte för dashboarden.")),
-  ]);
+  const dr = displayRoute();
+  const right = h("div", { class: "field" }, h("label", null, "Segment"),
+    select([[25, "25 km"], [50, "50 km"], [100, "100 km"], [250, "250 km"]], segState.km, (e) => { segState.km = Number(e.target.value); notify(); }));
+  if (!dr) {
+    return panel("Fel per ruttsegment", stateBox("unknown", "Ingen rutt", "Ingen aktiv rutt i tillståndet och ingen rutt listad: paren kan inte placeras längs vägen, så ingen värmekarta ritas."), { right });
+  }
+  const body = withResource(res("verification"), (rep) => {
+    const seg = (rep.segment_scores || []).filter((s) => s.route_id === dr.id && s.route_segment_m);
+    const routeNote = h("div", { class: "note" }, "Rutt ", h("b", null, dr.id),
+      dr.assumed ? [" ", chip("ANTAGEN RUTT", "warn", "Ingen aktiv rutt i tillståndet; första listade rutten används")] : "",
+      `. Paret placeras där observationen gjordes, projicerat på rutten; observationer längre bort än toleransen räknas inte till något segment.`);
+    const offNotes = (rep.notes || []).filter((n) => n.includes("from route"));
+    const why = offNotes.length ? details("Par utanför rutten", h("ul", { class: "plain" }, offNotes.map((n) => h("li", null, n)))) : null;
+    if (!seg.length) {
+      return [stateBox("unknown", "Ingen värmekarta än",
+        `0 segmentpoäng längs ${dr.id} ur ${n0(rep.pair_count)} par. Antingen finns inga poängsättningsbara par, eller så gjordes ingen av observationerna nära vägen. Inget fel per segment visas eller antyds.`), routeNote, why];
+    }
+    const vars = [...new Set(seg.map((s) => s.variable))];
+    const variable = vars.includes(segState.variable) ? segState.variable : vars[0];
+    const srcs = [...new Set(seg.filter((s) => s.variable === variable).map(srcKey))];
+    const source = srcs.includes(segState.source) ? segState.source : srcs[0];
+    const mine = seg.filter((s) => s.variable === variable && srcKey(s) === source);
+    const buckets = [...new Map(mine.map((s) => [s.lead_time_bucket_s[0], s.lead_time_bucket_s])).values()].sort((a, b) => a[0] - b[0]);
+    const rows = new Map();
+    for (const s of mine) {
+      const k = s.route_segment_m[0];
+      if (!rows.has(k)) rows.set(k, { span: s.route_segment_m, cells: new Map() });
+      rows.get(k).cells.set(s.lead_time_bucket_s[0], s);
+    }
+    const evidenced = mine.filter((s) => !isProvisional(s) && Number.isFinite(s.mean_absolute_error));
+    const maxMae = evidenced.length ? Math.max(...evidenced.map((s) => s.mean_absolute_error)) : 0;
+    const u = unitLabel(mine[0]?.unit || varUnit(variable));
+    const pickers = h("div", { class: "row", style: { gap: "12px", marginBottom: "6px" } },
+      h("div", { class: "field" }, h("label", null, "Variabel"),
+        select(vars.map((v) => [v, varLabel(v)]), variable, (e) => { segState.variable = e.target.value; notify(); })),
+      h("div", { class: "field" }, h("label", null, "Modell"),
+        select(srcs.map((k) => [k, k.replace("|", " / ").replace(/ \/ $/, "")]), source, (e) => { segState.source = e.target.value; notify(); })));
+    return [pickers,
+      table([
+        { h: "Segment", cell: (x) => h("b", null, segLabel(x.span)) },
+        ...buckets.map((b) => ({ h: `Ledtid ${bucketLabel(b)}`, cell: (x) => heatCell(x.cells.get(b[0]), maxMae) })),
+      ], [...rows.values()].sort((a, b) => a.span[0] - b.span[0])),
+      h("div", { class: "note" }, evidenced.length
+        ? `MAE i ${u}. Färgstyrka = MAE relativt tabellens största belagda MAE (${fmtNum(maxMae, 2)} ${u}). Streckad ram = PRELIMINÄR (färre än ${MIN_SAMPLES} par), ofärgad eftersom den inte är belägg.`
+        : `Alla celler är PRELIMINÄRA (färre än ${MIN_SAMPLES} par): ingen färgskala, eftersom inget segment har belägg för träffsäkerhet än.`),
+      routeNote, why];
+  }, { label: "segmentverifiering" });
+  return panel("Fel per ruttsegment", body, { right });
 }
 
 /* ------------------------------------------------- 3. dagsenergi prognos mot utfall */
