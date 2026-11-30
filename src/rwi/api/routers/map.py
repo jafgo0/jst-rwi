@@ -2,7 +2,10 @@
 
 ``GET /api/map/grid?model=aifs|ifs`` returns one regular lat/lon grid covering
 the route (bbox derived from the route waypoints, never hardcoded), with GHI,
-cloud cover, 10 m wind and 2 m temperature at each valid time.
+cloud cover, 10 m wind, 2 m temperature and mean-sea-level pressure at each
+valid time. ``GET /api/map/layer`` renders one variable at one valid time of
+that grid server-side: a PNG raster plus isobars, H/L centres and isotherms as
+GeoJSON (see ``rwi.api.map_render``).
 
 * ``aifs`` - native ECMWF AIFS from the capture worker's GRIB cache
   (``cache_dir/aifs-capture``). The API never downloads; no file means
@@ -18,6 +21,7 @@ Every value is model output (``DataKind.FORECAST``), never an observation.
 """
 
 import asyncio
+import base64
 import math
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -29,6 +33,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
 from rwi.alerts.fires import fire_alerts, fires_near_route, route_bbox_margin_deg
+from rwi.api import map_render
 from rwi.api.deps import RouteRepository, get_route_repository
 from rwi.config import Settings, get_settings
 from rwi.contracts import Alert, GeoPoint, Route
@@ -61,6 +66,7 @@ FIELDS: tuple[str, ...] = (
     "wind_speed_kmh",
     "wind_direction_deg",
     "temperature_c",
+    "pressure_msl_hpa",
 )
 UNITS: dict[str, str] = {
     "ghi": "W/m2 (preceding-hour mean)",
@@ -68,6 +74,7 @@ UNITS: dict[str, str] = {
     "wind_speed_kmh": "km/h",
     "wind_direction_deg": "deg (blowing from, clockwise from north)",
     "temperature_c": "degC",
+    "pressure_msl_hpa": "hPa (mean sea level)",
 }
 #: Margin around the route, degrees.
 _MARGIN_DEG = 1.0
@@ -79,6 +86,7 @@ _IFS_VARS = (
     "wind_speed_10m",
     "wind_direction_10m",
     "temperature_2m",
+    "pressure_msl",
 )
 _AIFS_SUBDIR = "aifs-capture"
 
@@ -205,6 +213,8 @@ def aifs_grid(run: GriddedRun, lats: list[float], lons: list[float], step: float
                 out["cloud_cover"][:, i, j] = np.clip(sample("cloud_cover", w), 0.0, 100.0)
             if "temperature_2m" in fields:
                 out["temperature_c"][:, i, j] = sample("temperature_2m", w)
+            if "pressure_msl" in fields:
+                out["pressure_msl_hpa"][:, i, j] = sample("pressure_msl", w) / 100.0
             if "wind_u_10m" in fields and "wind_v_10m" in fields:
                 spd, dirn = wind_from_uv(sample("wind_u_10m", w), sample("wind_v_10m", w))
                 out["wind_speed_kmh"][:, i, j] = spd * 3.6
@@ -316,6 +326,7 @@ def ifs_grid(
         "wind_speed_kmh": "wind_speed_10m",
         "wind_direction_deg": "wind_direction_10m",
         "temperature_c": "temperature_2m",
+        "pressure_msl_hpa": "pressure_msl",
     }
     out = {f: np.full((nt, ny, nx), np.nan) for f in FIELDS}
     for k, loc in enumerate(payload):
@@ -443,6 +454,246 @@ async def read_grid(
     if model == "aifs":
         return await _aifs(settings, bbox, step_deg)
     return await _ifs(settings, bbox, step_deg)
+
+
+# --------------------------------------------------------------------------- layer
+
+MapVariable = Literal["cloud", "ghi", "wind", "temperature"]
+
+#: Display style per layer: grid field, legend unit, range and ramp (None = white cloud alpha).
+_STYLES: dict[str, tuple[str, str, float, float, tuple[str, ...] | None]] = {
+    "ghi": (
+        "ghi",
+        "W/m2",
+        0.0,
+        1000.0,
+        ("#1A1030", "#3B1C5A", "#7A2E6E", "#C2475A", "#EA7A3B", "#F5B841", "#FBE58F"),
+    ),
+    "wind": (
+        "wind_speed_kmh",
+        "km/h",
+        0.0,
+        50.0,
+        ("#2B4A8C", "#2F7FB8", "#3BA99C", "#7BC86C", "#E8D25A", "#F08A3C", "#D8433A"),
+    ),
+    "temperature": (
+        "temperature_c",
+        "degC",
+        5.0,
+        40.0,
+        ("#3A64B0", "#5AA6D6", "#9AD3C8", "#F2E4A0", "#F2A65A", "#D9553F", "#9E2B3E"),
+    ),
+    "cloud": ("cloud_cover", "%", 0.0, 100.0, None),
+}
+_UPSAMPLE = 4
+_SMOOTH_SIGMA_PX = 1.5
+_ISOBAR_STEP_HPA = 2.0
+_ISOTHERM_STEP_C = 5.0
+_IMAGE_WIDTH_PX = 512
+_LAYER_CACHE_MAX = 256
+
+
+class LayerLegend(BaseModel):
+    """Colour scale of a rendered layer (stops evenly spaced from ``vmin`` to ``vmax``)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    unit: str
+    vmin: float
+    vmax: float
+    colours: list[str]
+    alpha: str | None = None
+
+
+class MapLayer(BaseModel):
+    """One variable at one valid time, rendered for the map (display product of a `MapGrid`)."""
+
+    model_config = ConfigDict(frozen=True, protected_namespaces=())
+
+    available: bool
+    model: MapModel
+    variable: MapVariable
+    message: str | None = None
+    valid_time_utc: datetime | None = None
+    valid_times_utc: list[datetime] = []
+    image_url: str | None = None
+    #: Image corners [lon, lat]: top-left, top-right, bottom-right, bottom-left.
+    coordinates: list[list[float]] = []
+    legend: LayerLegend | None = None
+    isobars: dict[str, Any] = {"type": "FeatureCollection", "features": []}
+    pressure_centres: dict[str, Any] = {"type": "FeatureCollection", "features": []}
+    isotherms: dict[str, Any] = {"type": "FeatureCollection", "features": []}
+    provenance: GridProvenance | None = None
+
+
+def _fc(features: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"type": "FeatureCollection", "features": features}
+
+
+def _levels(z: np.ndarray, step: float) -> list[float]:
+    finite = z[np.isfinite(z)]
+    if finite.size == 0:
+        return []
+    lo, hi = math.ceil(finite.min() / step) * step, math.floor(finite.max() / step) * step
+    return [lo + k * step for k in range(round((hi - lo) / step) + 1)]
+
+
+def _isolines(
+    field: np.ndarray, lats: list[float], lons: list[float], step: float, unit: str
+) -> tuple[list[dict[str, Any]], np.ndarray, list[float], list[float]]:
+    """Display-smoothed iso-lines every ``step``; also returns the smoothed field and axes."""
+    z = map_render.gaussian_smooth(map_render.upsample(field, _UPSAMPLE), _SMOOTH_SIGMA_PX)
+    up_lats = np.linspace(lats[0], lats[-1], z.shape[0]).tolist()
+    up_lons = np.linspace(lons[0], lons[-1], z.shape[1]).tolist()
+    feats = [
+        {
+            "type": "Feature",
+            "geometry": {"type": "LineString", "coordinates": line},
+            "properties": {"level": round(level, 1), "unit": unit},
+        }
+        for level in _levels(z, step)
+        for line in map_render.contour_lines(z, level, up_lats, up_lons)
+    ]
+    return feats, z, up_lats, up_lons
+
+
+def build_layer(grid: MapGrid, variable: MapVariable, t: int) -> MapLayer:
+    """Render ``variable`` at ``grid.valid_times_utc[t]``; FORECAST provenance + display notes."""
+    field_name, unit, vmin, vmax, colours = _STYLES[variable]
+    lats, lons = grid.lats, grid.lons
+
+    def arr(name: str) -> np.ndarray:
+        rows = grid.fields.get(name, [])
+        if t >= len(rows):
+            return np.full((len(lats), len(lons)), np.nan)
+        return np.array([[np.nan if v is None else v for v in r] for r in rows[t]], dtype=float)
+
+    notes = list(grid.provenance.notes) if grid.provenance else []
+    notes += [
+        "raster: bilinear resample of the grid to rows equally spaced in Web-Mercator y "
+        "(display only)",
+        f"contours: bilinear x{_UPSAMPLE} refinement and gaussian smoothing "
+        f"(sigma {_SMOOTH_SIGMA_PX} px) for display; a line marks its level, not a reading",
+        "H/L: strict local extremum of the smoothed MSL pressure within two grid steps; "
+        "no magnitude threshold",
+    ]
+    message: str | None = None
+
+    pressure = arr("pressure_msl_hpa")
+    isobars: list[dict[str, Any]] = []
+    centres: list[dict[str, Any]] = []
+    if np.isfinite(pressure).any() and len(lats) > 1 and len(lons) > 1:
+        isobars, zp, up_lats, up_lons = _isolines(pressure, lats, lons, _ISOBAR_STEP_HPA, "hPa")
+        centres = [
+            {
+                "type": "Feature",
+                "geometry": {
+                    "type": "Point",
+                    "coordinates": [round(c["lon"], 3), round(c["lat"], 3)],
+                },
+                "properties": {"kind": c["kind"], "value": round(c["value"], 1), "unit": "hPa"},
+            }
+            for c in map_render.pressure_centres(zp, up_lats, up_lons, radius=2 * _UPSAMPLE)
+        ]
+    else:
+        notes.append("MSL pressure missing at this valid time: no isobars")
+
+    isotherms: list[dict[str, Any]] = []
+    values = arr(field_name)
+    if variable == "temperature" and np.isfinite(values).any() and len(lats) > 1:
+        isotherms = _isolines(values, lats, lons, _ISOTHERM_STEP_C, "degC")[0]
+
+    image_url: str | None = None
+    if np.isfinite(values).any() and len(lats) > 1 and len(lons) > 1:
+        w, h = map_render.mercator_size(lats, lons, _IMAGE_WIDTH_PX)
+        img = map_render.resample_mercator(values, lats, lons, w, h)
+        rgba = (
+            map_render.white_alpha_rgba(img)
+            if colours is None
+            else map_render.ramp_rgba(img, colours, vmin, vmax)
+        )
+        png = base64.b64encode(map_render.encode_png(rgba)).decode("ascii")
+        image_url = f"data:image/png;base64,{png}"
+    else:
+        message = f"{field_name} missing at this valid time"
+
+    legend = LayerLegend(
+        unit=unit,
+        vmin=vmin,
+        vmax=vmax,
+        colours=list(colours) if colours else ["#FFFFFF"],
+        alpha="(cover/100)^1.2 * 0.92" if colours is None else None,
+    )
+    return MapLayer(
+        available=image_url is not None,
+        model=grid.model,
+        variable=variable,
+        message=message,
+        valid_time_utc=grid.valid_times_utc[t],
+        valid_times_utc=grid.valid_times_utc,
+        image_url=image_url,
+        coordinates=[
+            [lons[0], lats[-1]],
+            [lons[-1], lats[-1]],
+            [lons[-1], lats[0]],
+            [lons[0], lats[0]],
+        ],
+        legend=legend,
+        isobars=_fc(isobars),
+        pressure_centres=_fc(centres),
+        isotherms=_fc(isotherms),
+        provenance=grid.provenance.model_copy(update={"notes": notes}) if grid.provenance else None,
+    )
+
+
+_layer_cache: dict[tuple[Any, ...], MapLayer] = {}
+
+
+@router.get("/layer", response_model=MapLayer)
+async def read_layer(
+    settings: SettingsDep,
+    repo: RepoDep,
+    model: Annotated[MapModel, Query()] = "aifs",
+    variable: Annotated[MapVariable, Query()] = "cloud",
+    valid_time: Annotated[datetime | None, Query()] = None,
+    route_id: Annotated[str | None, Query()] = None,
+    step_deg: Annotated[float, Query(ge=0.5, le=2.0)] = 1.0,
+) -> MapLayer:
+    """One map layer as PNG + GeoJSON isolines, cached per model run and valid time (FORECAST)."""
+    grid = await read_grid(settings, repo, model, route_id, step_deg)
+    if not grid.available or not grid.valid_times_utc:
+        return MapLayer(
+            available=False,
+            model=model,
+            variable=variable,
+            message=grid.message or "the grid has no valid times",
+        )
+    times = grid.valid_times_utc
+    if valid_time is None:
+        now = utc_now()
+        t = min(range(len(times)), key=lambda k: abs((times[k] - now).total_seconds()))
+    else:
+        want = ensure_utc(valid_time)
+        if want not in times:
+            raise HTTPException(422, f"valid_time {want.isoformat()} is not a grid valid time")
+        t = times.index(want)
+    prov = grid.provenance
+    key = (
+        model,
+        prov.init_time_utc if prov else None,
+        prov.retrieved_at_utc if prov else None,
+        times[t],
+        variable,
+        route_id,
+        step_deg,
+    )
+    if key in _layer_cache:
+        return _layer_cache[key]
+    layer = await asyncio.to_thread(build_layer, grid, variable, t)
+    while len(_layer_cache) >= _LAYER_CACHE_MAX:
+        _layer_cache.pop(next(iter(_layer_cache)))
+    _layer_cache[key] = layer
+    return layer
 
 
 # --------------------------------------------------------------------------- fires
