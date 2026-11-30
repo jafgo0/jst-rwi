@@ -1,0 +1,3530 @@
+{
+ "route_id": "bwsc-2027-stuart-highway",
+ "kind": "climatology",
+ "provider": "open-meteo",
+ "dataset": "archive",
+ "model_name": "era5",
+ "years": [
+  1991,
+  1992,
+  1993,
+  1994,
+  1995,
+  1996,
+  1997,
+  1998,
+  1999,
+  2000,
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010,
+  2011,
+  2012,
+  2013,
+  2014,
+  2015,
+  2016,
+  2017,
+  2018,
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024,
+  2025
+ ],
+ "race_week_event_dates": "Aug 22-29 (ACST)",
+ "driving_window_event": "08:00-17:00 (ACST)",
+ "spacing_km": 50.0,
+ "built_at_utc": "2026-11-30T12:04:32.966741Z",
+ "notes": [
+  "ERA5 reanalysis via Open-Meteo archive: model output, not observations.",
+  "Segments use the 2025 control stops; the 2027 stops may differ.",
+  "Hourly samples are autocorrelated; n_years is the effective record length.",
+  "ERA5 grid is about 0.25 deg; sample spacing below ~28 km repeats grid cells."
+ ],
+ "segments": [
+  {
+   "segment": {
+    "index": 0,
+    "start_name": "Darwin",
+    "end_name": "Katherine",
+    "start_km": 0.0,
+    "end_km": 322.0
+   },
+   "points": [
+    {
+     "distance_km": 26.833333333333332,
+     "point": {
+      "latitude_deg": -12.512161712326234,
+      "longitude_deg": 131.02259812907883,
+      "elevation_m": null
+     },
+     "heading_deg": 131.40341377034895
+    },
+    {
+     "distance_km": 80.5,
+     "point": {
+      "latitude_deg": -12.95415935726844,
+      "longitude_deg": 131.12112923004182,
+      "elevation_m": null
+     },
+     "heading_deg": 191.15910418395794
+    },
+    {
+     "distance_km": 134.16666666666666,
+     "point": {
+      "latitude_deg": -13.3692523674543,
+      "longitude_deg": 131.22212031230399,
+      "elevation_m": null
+     },
+     "heading_deg": 123.58458042188462
+    },
+    {
+     "distance_km": 187.83333333333331,
+     "point": {
+      "latitude_deg": -13.629279653738577,
+      "longitude_deg": 131.5819365508541,
+      "elevation_m": null
+     },
+     "heading_deg": 65.66587054342351
+    },
+    {
+     "distance_km": 241.5,
+     "point": {
+      "latitude_deg": -13.940028464540843,
+      "longitude_deg": 131.89090629625372,
+      "elevation_m": null
+     },
+     "heading_deg": 149.31670575681363
+    },
+    {
+     "distance_km": 295.16666666666663,
+     "point": {
+      "latitude_deg": -14.34424631648236,
+      "longitude_deg": 132.13134062985506,
+      "elevation_m": null
+     },
+     "heading_deg": 132.0897861766024
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 33.446494708994706,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 17.0,
+    "p75": 70.0,
+    "p90": 92.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -13.629279653738577,
+      "longitude_deg": 131.5819365508541,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Darwin-Katherine sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 13440,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 715.8849702380952,
+    "minimum": 127.0,
+    "maximum": 994.0,
+    "p10": 437.0,
+    "p25": 570.0,
+    "p50": 752.0,
+    "p75": 876.0,
+    "p90": 920.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -13.629279653738577,
+      "longitude_deg": 131.5819365508541,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Darwin-Katherine sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 3.0266718106996695,
+    "minimum": 0.0,
+    "maximum": 8.027777778,
+    "p10": 1.222222222,
+    "p25": 2.0,
+    "p50": 2.972222222,
+    "p75": 3.972222222,
+    "p90": 4.888888889,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -13.629279653738577,
+      "longitude_deg": 131.5819365508541,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Darwin-Katherine sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": -1.7113341226713616,
+    "minimum": -7.60655954722392,
+    "maximum": 5.142753279229046,
+    "p10": -4.216212107927345,
+    "p25": -3.082263310440311,
+    "p50": -1.727854356911296,
+    "p75": -0.3955726168803678,
+    "p90": 0.8022307011458575,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -13.629279653738577,
+      "longitude_deg": 131.5819365508541,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Darwin-Katherine sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1680,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 6.336354166666667,
+    "minimum": 4.039,
+    "maximum": 7.052,
+    "p10": 5.7303999999999995,
+    "p25": 6.21075,
+    "p50": 6.4725,
+    "p75": 6.6282499999999995,
+    "p90": 6.744,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -13.629279653738577,
+      "longitude_deg": 131.5819365508541,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Darwin-Katherine sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.029367021628414577,
+     0.03307097030226867,
+     0.05985845624710629,
+     0.09127587803426153,
+     0.18916595012897677,
+     0.3254844897149282,
+     0.16892651630398836,
+     0.015874065745088962,
+     0.00919372974403069,
+     0.004497651961108539,
+     0.0060189165950128975,
+     0.007540181228917257,
+     0.010979562140353198,
+     0.014154375289370991,
+     0.01713076261657517,
+     0.017461472319597857
+    ],
+    "mean_speed_m_s": [
+     1.8057432432905387,
+     1.7675555555579996,
+     2.054205033773484,
+     2.447262479851448,
+     2.936431623953158,
+     3.712981778760212,
+     3.6463064473927203,
+     2.0631944444166677,
+     1.5423661071510795,
+     1.270016339867647,
+     1.2551892552637365,
+     1.3467348927719294,
+     1.6982931727530115,
+     2.1064382138925235,
+     2.2360574860694977,
+     1.8315446128068185
+    ],
+    "n_samples": 15119,
+    "n_years": 35,
+    "n_calm_excluded": 1,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -13.629279653738577,
+      "longitude_deg": 131.5819365508541,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Darwin-Katherine sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 1,
+    "start_name": "Katherine",
+    "end_name": "Dunmarra",
+    "start_km": 322.0,
+    "end_km": 631.0
+   },
+   "points": [
+    {
+     "distance_km": 347.75,
+     "point": {
+      "latitude_deg": -14.580344731019608,
+      "longitude_deg": 132.504279497454,
+      "elevation_m": null
+     },
+     "heading_deg": 102.7766261438801
+    },
+    {
+     "distance_km": 399.25,
+     "point": {
+      "latitude_deg": -14.789273447517026,
+      "longitude_deg": 132.91307403850712,
+      "elevation_m": null
+     },
+     "heading_deg": 143.36959080624771
+    },
+    {
+     "distance_km": 450.75,
+     "point": {
+      "latitude_deg": -15.17602890458939,
+      "longitude_deg": 133.09446239870434,
+      "elevation_m": null
+     },
+     "heading_deg": 162.087373853056
+    },
+    {
+     "distance_km": 502.25,
+     "point": {
+      "latitude_deg": -15.615155944290281,
+      "longitude_deg": 133.24161927510744,
+      "elevation_m": null
+     },
+     "heading_deg": 136.18324373701432
+    },
+    {
+     "distance_km": 553.75,
+     "point": {
+      "latitude_deg": -16.00691235667489,
+      "longitude_deg": 133.418375216583,
+      "elevation_m": null
+     },
+     "heading_deg": 193.0596942936505
+    },
+    {
+     "distance_km": 605.25,
+     "point": {
+      "latitude_deg": -16.451536616500917,
+      "longitude_deg": 133.3865685246956,
+      "elevation_m": null
+     },
+     "heading_deg": 156.70515932734094
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 26.989219576719577,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 3.0,
+    "p75": 54.0,
+    "p90": 90.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -15.17602890458939,
+      "longitude_deg": 133.09446239870434,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Katherine-Dunmarra sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 13440,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 718.8469494047619,
+    "minimum": 51.0,
+    "maximum": 993.0,
+    "p10": 456.0,
+    "p25": 549.0,
+    "p50": 737.0,
+    "p75": 869.0,
+    "p90": 915.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -15.17602890458939,
+      "longitude_deg": 133.09446239870434,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Katherine-Dunmarra sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 3.785988021755754,
+    "minimum": 0.111111111,
+    "maximum": 8.611111111,
+    "p10": 1.972222222,
+    "p25": 2.75,
+    "p50": 3.777777778,
+    "p75": 4.75,
+    "p90": 5.583333333,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -15.17602890458939,
+      "longitude_deg": 133.09446239870434,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Katherine-Dunmarra sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": -1.748565559365476,
+    "minimum": -8.209413454080417,
+    "maximum": 5.91829980758781,
+    "p10": -4.61648057305249,
+    "p25": -3.535532510868887,
+    "p50": -1.9946743432642426,
+    "p75": -0.15775393223939743,
+    "p90": 1.5979886811096011,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -15.17602890458939,
+      "longitude_deg": 133.09446239870434,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Katherine-Dunmarra sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1680,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 6.343928571428571,
+    "minimum": 4.106,
+    "maximum": 7.043,
+    "p10": 5.9568,
+    "p25": 6.26375,
+    "p50": 6.42,
+    "p75": 6.55,
+    "p90": 6.6752,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -15.17602890458939,
+      "longitude_deg": 133.09446239870434,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Katherine-Dunmarra sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.023743386243386243,
+     0.0332010582010582,
+     0.056613756613756616,
+     0.11706349206349206,
+     0.23981481481481481,
+     0.296957671957672,
+     0.15271164021164021,
+     0.014947089947089947,
+     0.00667989417989418,
+     0.003373015873015873,
+     0.002711640211640212,
+     0.0031084656084656086,
+     0.005952380952380952,
+     0.012037037037037037,
+     0.01593915343915344,
+     0.015145502645502646
+    ],
+    "mean_speed_m_s": [
+     2.726245744370473,
+     2.562749003986055,
+     2.7854361370794383,
+     3.2882140615293776,
+     3.769657412532854,
+     4.30022271714589,
+     4.4941894037674315,
+     3.243854473951327,
+     2.15759075909901,
+     1.8131808278823531,
+     1.8387533876585371,
+     1.9361702127872342,
+     1.975925925977777,
+     3.436355311346156,
+     3.3107422775518667,
+     2.661814653056769
+    ],
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_calm_excluded": 0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -15.17602890458939,
+      "longitude_deg": 133.09446239870434,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Katherine-Dunmarra sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 2,
+    "start_name": "Dunmarra",
+    "end_name": "Tennant Creek",
+    "start_km": 631.0,
+    "end_km": 988.0
+   },
+   "points": [
+    {
+     "distance_km": 656.5,
+     "point": {
+      "latitude_deg": -16.889632571021167,
+      "longitude_deg": 133.42446434847193,
+      "elevation_m": null
+     },
+     "heading_deg": 183.12499068560857
+    },
+    {
+     "distance_km": 707.5,
+     "point": {
+      "latitude_deg": -17.34229873183416,
+      "longitude_deg": 133.43998952241301,
+      "elevation_m": null
+     },
+     "heading_deg": 186.8067270432731
+    },
+    {
+     "distance_km": 758.5,
+     "point": {
+      "latitude_deg": -17.74617452126323,
+      "longitude_deg": 133.6402258684248,
+      "elevation_m": null
+     },
+     "heading_deg": 163.87665482728028
+    },
+    {
+     "distance_km": 809.5,
+     "point": {
+      "latitude_deg": -18.189612794432076,
+      "longitude_deg": 133.7258674177117,
+      "elevation_m": null
+     },
+     "heading_deg": 169.2368862959355
+    },
+    {
+     "distance_km": 860.5,
+     "point": {
+      "latitude_deg": -18.59538304034184,
+      "longitude_deg": 133.92964345350308,
+      "elevation_m": null
+     },
+     "heading_deg": 157.18097445166006
+    },
+    {
+     "distance_km": 911.5,
+     "point": {
+      "latitude_deg": -18.99738875083172,
+      "longitude_deg": 134.13983516438725,
+      "elevation_m": null
+     },
+     "heading_deg": 201.99724515538693
+    },
+    {
+     "distance_km": 962.5,
+     "point": {
+      "latitude_deg": -19.44376758101945,
+      "longitude_deg": 134.20868859746375,
+      "elevation_m": null
+     },
+     "heading_deg": 170.95094488632265
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 17640,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 20.42312925170068,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 35.0,
+    "p90": 83.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -18.189612794432076,
+      "longitude_deg": 133.7258674177117,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Dunmarra-Tennant Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 15680,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 698.4177295918367,
+    "minimum": 89.0,
+    "maximum": 963.0,
+    "p10": 450.0,
+    "p25": 515.0,
+    "p50": 708.0,
+    "p75": 846.0,
+    "p90": 896.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -18.189612794432076,
+      "longitude_deg": 133.7258674177117,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Dunmarra-Tennant Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 17640,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 5.01111426052517,
+    "minimum": 0.111111111,
+    "maximum": 12.388888889,
+    "p10": 2.388888889,
+    "p25": 3.444444444,
+    "p50": 4.888888889,
+    "p75": 6.444444444,
+    "p90": 7.833333333,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -18.189612794432076,
+      "longitude_deg": 133.7258674177117,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Dunmarra-Tennant Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 17640,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": -0.9622816081312722,
+    "minimum": -10.546065544191363,
+    "maximum": 9.641681628790419,
+    "p10": -4.765331536067465,
+    "p25": -3.1323355510100974,
+    "p50": -1.0719719964369896,
+    "p75": 1.1825098763378312,
+    "p90": 3.0171726450691536,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -18.189612794432076,
+      "longitude_deg": 133.7258674177117,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Dunmarra-Tennant Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1960,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 6.139825510204081,
+    "minimum": 1.378,
+    "maximum": 6.819,
+    "p10": 5.7757,
+    "p25": 6.09575,
+    "p50": 6.25,
+    "p75": 6.375,
+    "p90": 6.4801,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -18.189612794432076,
+      "longitude_deg": 133.7258674177117,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Dunmarra-Tennant Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.04563492063492063,
+     0.05952380952380952,
+     0.06383219954648527,
+     0.0830498866213152,
+     0.1721655328798186,
+     0.341156462585034,
+     0.15328798185941042,
+     0.010941043083900226,
+     0.004308390022675737,
+     0.001530612244897959,
+     0.001927437641723356,
+     0.002494331065759637,
+     0.006122448979591836,
+     0.012018140589569161,
+     0.01712018140589569,
+     0.024886621315192745
+    ],
+    "mean_speed_m_s": [
+     3.741304347849684,
+     3.54679894180285,
+     3.294701006516875,
+     3.7106181266621188,
+     4.634279076598638,
+     6.076825080314066,
+     6.032061554895727,
+     3.473373632709845,
+     2.317251462078947,
+     1.9166666667037038,
+     2.1977124183529413,
+     4.2607323232272725,
+     3.9655349794814834,
+     4.442085953853774,
+     4.085448859443707,
+     4.08820551759681
+    ],
+    "n_samples": 17640,
+    "n_years": 35,
+    "n_calm_excluded": 0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -18.189612794432076,
+      "longitude_deg": 133.7258674177117,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Dunmarra-Tennant Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 3,
+    "start_name": "Tennant Creek",
+    "end_name": "Barrow Creek",
+    "start_km": 988.0,
+    "end_km": 1212.3
+   },
+   "points": [
+    {
+     "distance_km": 1016.0375,
+     "point": {
+      "latitude_deg": -19.909076990230524,
+      "longitude_deg": 134.20845328178206,
+      "elevation_m": null
+     },
+     "heading_deg": 174.79856803741592
+    },
+    {
+     "distance_km": 1072.1125,
+     "point": {
+      "latitude_deg": -20.4091887609302,
+      "longitude_deg": 134.24400414965777,
+      "elevation_m": null
+     },
+     "heading_deg": 173.4452227933543
+    },
+    {
+     "distance_km": 1128.1875,
+     "point": {
+      "latitude_deg": -20.88270173418505,
+      "longitude_deg": 134.22998252043337,
+      "elevation_m": null
+     },
+     "heading_deg": 194.77379036642316
+    },
+    {
+     "distance_km": 1184.2625,
+     "point": {
+      "latitude_deg": -21.33420143815106,
+      "longitude_deg": 134.019926545558,
+      "elevation_m": null
+     },
+     "heading_deg": 222.37166237293528
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 10080,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 14.93422619047619,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 14.0,
+    "p90": 68.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -20.88270173418505,
+      "longitude_deg": 134.22998252043337,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Tennant Creek-Barrow Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 8960,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 670.3190848214285,
+    "minimum": 38.0,
+    "maximum": 934.0,
+    "p10": 434.0,
+    "p25": 486.0,
+    "p50": 678.5,
+    "p75": 819.0,
+    "p90": 875.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -20.88270173418505,
+      "longitude_deg": 134.22998252043337,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Tennant Creek-Barrow Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 10080,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 5.410579254850298,
+    "minimum": 0.111111111,
+    "maximum": 13.138888889,
+    "p10": 2.472222222,
+    "p25": 3.861111111,
+    "p50": 5.472222222,
+    "p75": 6.861111111,
+    "p90": 8.222222222,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -20.88270173418505,
+      "longitude_deg": 134.22998252043337,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Tennant Creek-Barrow Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 10080,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": -0.16005059895285276,
+    "minimum": -10.77642493621622,
+    "maximum": 10.024386839696465,
+    "p10": -4.046072810076836,
+    "p25": -2.3899410850430445,
+    "p50": -0.049354045679776484,
+    "p75": 1.9357748617954889,
+    "p90": 3.565303167584524,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -20.88270173418505,
+      "longitude_deg": 134.22998252043337,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Tennant Creek-Barrow Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 5.872203571428572,
+    "minimum": 1.336,
+    "maximum": 6.552,
+    "p10": 5.1612,
+    "p25": 5.87875,
+    "p50": 6.06,
+    "p75": 6.191,
+    "p90": 6.2893,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -20.88270173418505,
+      "longitude_deg": 134.22998252043337,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Tennant Creek-Barrow Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.03988095238095238,
+     0.03591269841269841,
+     0.04702380952380952,
+     0.07599206349206349,
+     0.17083333333333334,
+     0.3322420634920635,
+     0.15218253968253967,
+     0.017361111111111112,
+     0.008630952380952382,
+     0.00505952380952381,
+     0.003869047619047619,
+     0.00625,
+     0.015674603174603174,
+     0.01597222222222222,
+     0.03501984126984127,
+     0.0380952380952381
+    ],
+    "mean_speed_m_s": [
+     4.327805417375623,
+     4.0084407611906085,
+     3.713080168789026,
+     4.113830867421671,
+     5.151358239783401,
+     6.365026044251415,
+     6.229700854696869,
+     4.4958730158457145,
+     2.8681353767931044,
+     2.6220043573333336,
+     2.3048433047948715,
+     3.3073192239999982,
+     4.684071729999999,
+     4.623015872999999,
+     5.317044381509911,
+     4.853009259247395
+    ],
+    "n_samples": 10080,
+    "n_years": 35,
+    "n_calm_excluded": 0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -20.88270173418505,
+      "longitude_deg": 134.22998252043337,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Tennant Creek-Barrow Creek sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 4,
+    "start_name": "Barrow Creek",
+    "end_name": "Alice Springs",
+    "start_km": 1212.3,
+    "end_km": 1496.0
+   },
+   "points": [
+    {
+     "distance_km": 1240.67,
+     "point": {
+      "latitude_deg": -21.72114560065939,
+      "longitude_deg": 133.74824176062316,
+      "elevation_m": null
+     },
+     "heading_deg": 222.21170520961624
+    },
+    {
+     "distance_km": 1297.4099999999999,
+     "point": {
+      "latitude_deg": -22.110919585727512,
+      "longitude_deg": 133.42015960935728,
+      "elevation_m": null
+     },
+     "heading_deg": 191.24539283618267
+    },
+    {
+     "distance_km": 1354.15,
+     "point": {
+      "latitude_deg": -22.59995387715562,
+      "longitude_deg": 133.34325954687858,
+      "elevation_m": null
+     },
+     "heading_deg": 163.54930270559748
+    },
+    {
+     "distance_km": 1410.8899999999999,
+     "point": {
+      "latitude_deg": -23.03510409425315,
+      "longitude_deg": 133.6164836634722,
+      "elevation_m": null
+     },
+     "heading_deg": 141.47775222845482
+    },
+    {
+     "distance_km": 1467.63,
+     "point": {
+      "latitude_deg": -23.48959799196035,
+      "longitude_deg": 133.84866631924785,
+      "elevation_m": null
+     },
+     "heading_deg": 163.10669046908455
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 15.222857142857142,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 14.0,
+    "p90": 70.10000000000036,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -22.59995387715562,
+      "longitude_deg": 133.34325954687858,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Barrow Creek-Alice Springs sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 11200,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 641.2622321428571,
+    "minimum": 20.0,
+    "maximum": 914.0,
+    "p10": 404.0,
+    "p25": 475.0,
+    "p50": 660.0,
+    "p75": 798.0,
+    "p90": 855.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -22.59995387715562,
+      "longitude_deg": 133.34325954687858,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Barrow Creek-Alice Springs sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.298494268081429,
+    "minimum": 0.111111111,
+    "maximum": 15.888888889,
+    "p10": 2.027777778,
+    "p25": 3.027777778,
+    "p50": 4.222222222,
+    "p75": 5.444444444,
+    "p90": 6.638888889,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -22.59995387715562,
+      "longitude_deg": 133.34325954687858,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Barrow Creek-Alice Springs sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": -0.1522662203515904,
+    "minimum": -10.110325313252545,
+    "maximum": 13.458840058492635,
+    "p10": -4.233490713069987,
+    "p25": -2.299221278239766,
+    "p50": -0.036052823562172,
+    "p75": 1.9231669619204688,
+    "p90": 3.680311218444507,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -22.59995387715562,
+      "longitude_deg": 133.34325954687858,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Barrow Creek-Alice Springs sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1400,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 5.604165,
+    "minimum": 0.468,
+    "maximum": 6.379,
+    "p10": 4.6195,
+    "p25": 5.6265,
+    "p50": 5.8705,
+    "p75": 6.02225,
+    "p90": 6.126,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -22.59995387715562,
+      "longitude_deg": 133.34325954687858,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Barrow Creek-Alice Springs sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.0496031746031746,
+     0.055,
+     0.06706349206349206,
+     0.07007936507936507,
+     0.15865079365079365,
+     0.23238095238095238,
+     0.11682539682539683,
+     0.0380952380952381,
+     0.01904761904761905,
+     0.012063492063492064,
+     0.014365079365079365,
+     0.013412698412698413,
+     0.02484126984126984,
+     0.029365079365079365,
+     0.05285714285714286,
+     0.04634920634920635
+    ],
+    "mean_speed_m_s": [
+     3.8411555555983954,
+     3.606261022930741,
+     3.48257725182367,
+     3.658172895439414,
+     4.213704074272642,
+     4.873539010321728,
+     4.915062650963316,
+     4.544733796275001,
+     3.3565972222208353,
+     2.68092105255921,
+     3.2025782689060756,
+     3.2381656804792884,
+     4.099307774249198,
+     4.232132132108114,
+     4.89568735402853,
+     4.331097792981161
+    ],
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_calm_excluded": 0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -22.59995387715562,
+      "longitude_deg": 133.34325954687858,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Barrow Creek-Alice Springs sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 5,
+    "start_name": "Alice Springs",
+    "end_name": "Erldunda",
+    "start_km": 1496.0,
+    "end_km": 1694.0
+   },
+   "points": [
+    {
+     "distance_km": 1529.0,
+     "point": {
+      "latitude_deg": -23.960989148256598,
+      "longitude_deg": 133.71133691208385,
+      "elevation_m": null
+     },
+     "heading_deg": 227.93092525666606
+    },
+    {
+     "distance_km": 1595.0,
+     "point": {
+      "latitude_deg": -24.412387150030032,
+      "longitude_deg": 133.3834321480721,
+      "elevation_m": null
+     },
+     "heading_deg": 217.90458654735767
+    },
+    {
+     "distance_km": 1661.0,
+     "point": {
+      "latitude_deg": -24.925246334388884,
+      "longitude_deg": 133.1975717736836,
+      "elevation_m": null
+     },
+     "heading_deg": 189.3606636254226
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 7560,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 15.715873015873015,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 13.0,
+    "p90": 76.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -24.412387150030032,
+      "longitude_deg": 133.3834321480721,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Alice Springs-Erldunda sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 6720,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 611.3882440476191,
+    "minimum": 31.0,
+    "maximum": 883.0,
+    "p10": 378.0,
+    "p25": 451.75,
+    "p50": 635.0,
+    "p75": 772.0,
+    "p90": 827.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -24.412387150030032,
+      "longitude_deg": 133.3834321480721,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Alice Springs-Erldunda sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 7560,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.384549529691667,
+    "minimum": 0.0,
+    "maximum": 15.166666667,
+    "p10": 2.194444444,
+    "p25": 3.138888889,
+    "p50": 4.25,
+    "p75": 5.5,
+    "p90": 6.666666667,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -24.412387150030032,
+      "longitude_deg": 133.3834321480721,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Alice Springs-Erldunda sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 7560,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 0.8829310205550611,
+    "minimum": -9.054364883262917,
+    "maximum": 10.447971532990364,
+    "p10": -2.895827013372542,
+    "p25": -0.7623833526806783,
+    "p50": 1.1918545295693883,
+    "p75": 2.759954400215062,
+    "p90": 4.009877096338049,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -24.412387150030032,
+      "longitude_deg": 133.3834321480721,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Alice Springs-Erldunda sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 840,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 5.324963095238095,
+    "minimum": 0.594,
+    "maximum": 6.12,
+    "p10": 4.3092999999999995,
+    "p25": 5.41475,
+    "p50": 5.6345,
+    "p75": 5.78,
+    "p90": 5.8881,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -24.412387150030032,
+      "longitude_deg": 133.3834321480721,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Alice Springs-Erldunda sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.046434713586453236,
+     0.0437888609604445,
+     0.059928561979097766,
+     0.10067469241963223,
+     0.17303876174097102,
+     0.15941262071702605,
+     0.08506416192618071,
+     0.05966397671649689,
+     0.03505754729461569,
+     0.01997618732636592,
+     0.025929355734885567,
+     0.0285752083608943,
+     0.019843894695065485,
+     0.03783569255192486,
+     0.06032543987299908,
+     0.04445032411694669
+    ],
+    "mean_speed_m_s": [
+     4.445314973156692,
+     3.9853138637190315,
+     3.8289796419028703,
+     4.128339903618924,
+     4.238468399613143,
+     4.59797141539586,
+     4.287238638315705,
+     4.181818181787141,
+     3.7531446541056592,
+     3.669242089768214,
+     4.014880952362246,
+     4.750643004074078,
+     4.683703703706667,
+     5.154331779395104,
+     5.468689083820176,
+     4.857969576708333
+    ],
+    "n_samples": 7559,
+    "n_years": 35,
+    "n_calm_excluded": 1,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -24.412387150030032,
+      "longitude_deg": 133.3834321480721,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Alice Springs-Erldunda sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 6,
+    "start_name": "Erldunda",
+    "end_name": "Coober Pedy",
+    "start_km": 1694.0,
+    "end_km": 2181.0
+   },
+   "points": [
+    {
+     "distance_km": 1721.0555555555557,
+     "point": {
+      "latitude_deg": -25.458702848944725,
+      "longitude_deg": 133.21426944036074,
+      "elevation_m": null
+     },
+     "heading_deg": 163.92388549501086
+    },
+    {
+     "distance_km": 1775.1666666666667,
+     "point": {
+      "latitude_deg": -25.9109548978142,
+      "longitude_deg": 133.25207386447502,
+      "elevation_m": null
+     },
+     "heading_deg": 200.63077129632202
+    },
+    {
+     "distance_km": 1829.2777777777778,
+     "point": {
+      "latitude_deg": -26.373991950438462,
+      "longitude_deg": 133.22743275196353,
+      "elevation_m": null
+     },
+     "heading_deg": 147.29782132272948
+    },
+    {
+     "distance_km": 1883.388888888889,
+     "point": {
+      "latitude_deg": -26.8414652979767,
+      "longitude_deg": 133.34114703416904,
+      "elevation_m": null
+     },
+     "heading_deg": 120.20933094335672
+    },
+    {
+     "distance_km": 1937.5,
+     "point": {
+      "latitude_deg": -27.25582944961847,
+      "longitude_deg": 133.5768505588401,
+      "elevation_m": null
+     },
+     "heading_deg": 143.2227120518549
+    },
+    {
+     "distance_km": 1991.611111111111,
+     "point": {
+      "latitude_deg": -27.645226964595867,
+      "longitude_deg": 133.90300068223442,
+      "elevation_m": null
+     },
+     "heading_deg": 129.53060116621742
+    },
+    {
+     "distance_km": 2045.7222222222222,
+     "point": {
+      "latitude_deg": -28.07578074239407,
+      "longitude_deg": 134.1139606512685,
+      "elevation_m": null
+     },
+     "heading_deg": 151.5387332577031
+    },
+    {
+     "distance_km": 2099.8333333333335,
+     "point": {
+      "latitude_deg": -28.53861421439016,
+      "longitude_deg": 134.2401012934268,
+      "elevation_m": null
+     },
+     "heading_deg": 155.15811465906998
+    },
+    {
+     "distance_km": 2153.9444444444443,
+     "point": {
+      "latitude_deg": -28.872805743168865,
+      "longitude_deg": 134.6191796521757,
+      "elevation_m": null
+     },
+     "heading_deg": 143.98024606834986
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 22680,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 20.463183421516757,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 0.0,
+    "p75": 31.0,
+    "p90": 88.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -27.25582944961847,
+      "longitude_deg": 133.5768505588401,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Erldunda-Coober Pedy sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 20160,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 566.4612599206349,
+    "minimum": 22.0,
+    "maximum": 858.0,
+    "p10": 341.0,
+    "p25": 407.0,
+    "p50": 586.0,
+    "p75": 725.0,
+    "p90": 782.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -27.25582944961847,
+      "longitude_deg": 133.5768505588401,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Erldunda-Coober Pedy sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 22680,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.798760533022531,
+    "minimum": 0.0,
+    "maximum": 15.305555556,
+    "p10": 2.138888889,
+    "p25": 3.194444444,
+    "p50": 4.527777778,
+    "p75": 6.166666667,
+    "p90": 7.861111111,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -27.25582944961847,
+      "longitude_deg": 133.5768505588401,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Erldunda-Coober Pedy sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 22680,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 0.2113855521968834,
+    "minimum": -11.7432033143442,
+    "maximum": 13.916277458835149,
+    "p10": -4.031917533068702,
+    "p25": -2.451613861510633,
+    "p50": -0.1365619922367547,
+    "p75": 2.4911062239716095,
+    "p90": 5.186898213849819,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -27.25582944961847,
+      "longitude_deg": 133.5768505588401,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Erldunda-Coober Pedy sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 2520,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.911676984126984,
+    "minimum": 0.561,
+    "maximum": 5.907,
+    "p10": 3.6467,
+    "p25": 4.8335,
+    "p50": 5.23,
+    "p75": 5.434,
+    "p90": 5.5891,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -27.25582944961847,
+      "longitude_deg": 133.5768505588401,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Erldunda-Coober Pedy sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.08117999823617603,
+     0.09215980245171532,
+     0.09114560366875386,
+     0.08483993297468913,
+     0.0806067554458065,
+     0.07597671752359114,
+     0.06332128053620249,
+     0.05723608783843372,
+     0.05988182379398536,
+     0.055913219860657906,
+     0.058911720610283096,
+     0.04630037922215363,
+     0.026148690360702,
+     0.03320398624217303,
+     0.043963312461416354,
+     0.04921068877326043
+    ],
+    "mean_speed_m_s": [
+     5.598482105149934,
+     4.849760765549756,
+     4.486709132943387,
+     4.244499306996884,
+     3.7671711646307497,
+     4.07014574063204,
+     3.7761335499728372,
+     4.365797808572416,
+     4.676219113093517,
+     4.742310725554414,
+     5.593937125735031,
+     6.097301587289519,
+     5.253138467317029,
+     6.16117013427623,
+     5.790705449684055,
+     5.55289227400447
+    ],
+    "n_samples": 22678,
+    "n_years": 35,
+    "n_calm_excluded": 2,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -27.25582944961847,
+      "longitude_deg": 133.5768505588401,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Erldunda-Coober Pedy sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 7,
+    "start_name": "Coober Pedy",
+    "end_name": "Glendambo",
+    "start_km": 2181.0,
+    "end_km": 2434.0
+   },
+   "points": [
+    {
+     "distance_km": 2206.3,
+     "point": {
+      "latitude_deg": -29.200334786770963,
+      "longitude_deg": 134.95566499596978,
+      "elevation_m": null
+     },
+     "heading_deg": 161.69397283194021
+    },
+    {
+     "distance_km": 2256.9,
+     "point": {
+      "latitude_deg": -29.616481471633747,
+      "longitude_deg": 135.12181480960118,
+      "elevation_m": null
+     },
+     "heading_deg": 127.02098852934034
+    },
+    {
+     "distance_km": 2307.5,
+     "point": {
+      "latitude_deg": -30.053783966094034,
+      "longitude_deg": 135.19522392579916,
+      "elevation_m": null
+     },
+     "heading_deg": 180.00511555843514
+    },
+    {
+     "distance_km": 2358.1,
+     "point": {
+      "latitude_deg": -30.46897933580054,
+      "longitude_deg": 135.34887217818275,
+      "elevation_m": null
+     },
+     "heading_deg": 182.93609882986522
+    },
+    {
+     "distance_km": 2408.7,
+     "point": {
+      "latitude_deg": -30.855958361772693,
+      "longitude_deg": 135.58671757558662,
+      "elevation_m": null
+     },
+     "heading_deg": 140.26999014535767
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 30.72968253968254,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 7.0,
+    "p75": 64.0,
+    "p90": 97.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -30.053783966094034,
+      "longitude_deg": 135.19522392579916,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Coober Pedy-Glendambo sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 11200,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 507.2001785714286,
+    "minimum": 20.0,
+    "maximum": 791.0,
+    "p10": 285.0,
+    "p25": 363.0,
+    "p50": 533.0,
+    "p75": 667.0,
+    "p90": 730.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -30.053783966094034,
+      "longitude_deg": 135.19522392579916,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Coober Pedy-Glendambo sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.562506613760397,
+    "minimum": 0.111111111,
+    "maximum": 12.833333333,
+    "p10": 1.805555556,
+    "p25": 2.888888889,
+    "p50": 4.277777778,
+    "p75": 5.916666667,
+    "p90": 7.777777778,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -30.053783966094034,
+      "longitude_deg": 135.19522392579916,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Coober Pedy-Glendambo sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 0.6114263705995062,
+    "minimum": -9.085063144947192,
+    "maximum": 12.390104692200696,
+    "p10": -3.5366181249731166,
+    "p25": -2.0035202569672297,
+    "p50": 0.31513254334301694,
+    "p75": 2.9484758061933016,
+    "p90": 5.296609938247832,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -30.053783966094034,
+      "longitude_deg": 135.19522392579916,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Coober Pedy-Glendambo sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1400,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.375094285714286,
+    "minimum": 0.687,
+    "maximum": 5.404,
+    "p10": 3.0549,
+    "p25": 4.012,
+    "p50": 4.7355,
+    "p75": 5.0032499999999995,
+    "p90": 5.133,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -30.053783966094034,
+      "longitude_deg": 135.19522392579916,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Coober Pedy-Glendambo sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.10579365079365079,
+     0.11174603174603175,
+     0.08769841269841269,
+     0.05682539682539683,
+     0.044365079365079364,
+     0.04111111111111111,
+     0.051111111111111114,
+     0.059682539682539684,
+     0.05119047619047619,
+     0.0626984126984127,
+     0.07849206349206349,
+     0.08253968253968254,
+     0.05992063492063492,
+     0.02753968253968254,
+     0.03198412698412698,
+     0.0473015873015873
+    ],
+    "mean_speed_m_s": [
+     5.489726598321835,
+     5.035018150252842,
+     4.40593262946063,
+     3.9185676598365937,
+     3.175511826701251,
+     3.228818103814676,
+     3.1584713595636646,
+     3.3665780141808477,
+     3.6399224806217063,
+     4.185196905767098,
+     4.806538591175939,
+     5.971233974350957,
+     5.690103016949662,
+     5.025216138348708,
+     4.428384339665015,
+     4.950736390765097
+    ],
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_calm_excluded": 0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -30.053783966094034,
+      "longitude_deg": 135.19522392579916,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Coober Pedy-Glendambo sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 8,
+    "start_name": "Glendambo",
+    "end_name": "Port Augusta",
+    "start_km": 2434.0,
+    "end_km": 2720.5
+   },
+   "points": [
+    {
+     "distance_km": 2462.65,
+     "point": {
+      "latitude_deg": -31.139045386411865,
+      "longitude_deg": 136.01132169191018,
+      "elevation_m": null
+     },
+     "heading_deg": 113.1533099216484
+    },
+    {
+     "distance_km": 2519.95,
+     "point": {
+      "latitude_deg": -31.254529179074737,
+      "longitude_deg": 136.57778385442305,
+      "elevation_m": null
+     },
+     "heading_deg": 128.80319428170128
+    },
+    {
+     "distance_km": 2577.25,
+     "point": {
+      "latitude_deg": -31.47116558403232,
+      "longitude_deg": 137.0556295497404,
+      "elevation_m": null
+     },
+     "heading_deg": 114.65161447662524
+    },
+    {
+     "distance_km": 2634.55,
+     "point": {
+      "latitude_deg": -31.889838738639384,
+      "longitude_deg": 137.35667251049574,
+      "elevation_m": null
+     },
+     "heading_deg": 154.26484569575524
+    },
+    {
+     "distance_km": 2691.85,
+     "point": {
+      "latitude_deg": -32.345230653171946,
+      "longitude_deg": 137.6006073732359,
+      "elevation_m": null
+     },
+     "heading_deg": 160.40302950507999
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 35.10047619047619,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 0.0,
+    "p50": 20.0,
+    "p75": 70.0,
+    "p90": 97.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -31.47116558403232,
+      "longitude_deg": 137.0556295497404,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Glendambo-Port Augusta sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 11200,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 479.67535714285714,
+    "minimum": 24.0,
+    "maximum": 767.0,
+    "p10": 255.0,
+    "p25": 345.0,
+    "p50": 503.0,
+    "p75": 637.0,
+    "p90": 703.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -31.47116558403232,
+      "longitude_deg": 137.0556295497404,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Glendambo-Port Augusta sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.3919510582050005,
+    "minimum": 0.0,
+    "maximum": 14.194444444,
+    "p10": 1.666666667,
+    "p25": 2.694444444,
+    "p50": 4.0,
+    "p75": 5.7569444445,
+    "p90": 7.75,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -31.47116558403232,
+      "longitude_deg": 137.0556295497404,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Glendambo-Port Augusta sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 12600,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 0.9261804262702901,
+    "minimum": -6.962476120595626,
+    "maximum": 13.73663647889002,
+    "p10": -2.957517117528718,
+    "p25": -1.474498820706427,
+    "p50": 0.6420901536356434,
+    "p75": 3.0748920608054546,
+    "p90": 5.223860065007112,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -31.47116558403232,
+      "longitude_deg": 137.0556295497404,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Glendambo-Port Augusta sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1400,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.135857857142857,
+    "minimum": 0.507,
+    "maximum": 5.207,
+    "p10": 2.887,
+    "p25": 3.6197500000000002,
+    "p50": 4.385,
+    "p75": 4.817,
+    "p90": 4.961200000000001,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -31.47116558403232,
+      "longitude_deg": 137.0556295497404,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Glendambo-Port Augusta sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.11011432200698634,
+     0.09304541124166402,
+     0.05477929501429025,
+     0.03945697046681486,
+     0.04175928866306764,
+     0.031994283899650686,
+     0.042870752619879327,
+     0.06779930136551286,
+     0.07446808510638298,
+     0.05247697681803747,
+     0.07970784375992379,
+     0.09256906954588759,
+     0.06946649730073039,
+     0.05319148936170213,
+     0.03850428707526199,
+     0.057796125754207686
+    ],
+    "mean_speed_m_s": [
+     5.303112232658985,
+     5.171193591215011,
+     3.641022544281156,
+     3.1478873239497003,
+     2.975549218450567,
+     2.7871519161588107,
+     2.8002057612944444,
+     3.2894548529800907,
+     3.4711857379989257,
+     3.7318036644629355,
+     4.443393094290832,
+     5.754955212491418,
+     5.781365079388574,
+     5.294693200671644,
+     3.9849369988371146,
+     4.674565018304946
+    ],
+    "n_samples": 12596,
+    "n_years": 35,
+    "n_calm_excluded": 4,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -31.47116558403232,
+      "longitude_deg": 137.0556295497404,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Glendambo-Port Augusta sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  },
+  {
+   "segment": {
+    "index": 9,
+    "start_name": "Port Augusta",
+    "end_name": "Adelaide",
+    "start_km": 2720.5,
+    "end_km": 3021.1668099503395
+   },
+   "points": [
+    {
+     "distance_km": 2745.5555674958614,
+     "point": {
+      "latitude_deg": -32.70975233272434,
+      "longitude_deg": 137.94123309405077,
+      "elevation_m": null
+     },
+     "heading_deg": 189.46458112982208
+    },
+    {
+     "distance_km": 2795.666702487585,
+     "point": {
+      "latitude_deg": -33.13254545976153,
+      "longitude_deg": 138.06837207728375,
+      "elevation_m": null
+     },
+     "heading_deg": 179.98713907271312
+    },
+    {
+     "distance_km": 2845.777837479308,
+     "point": {
+      "latitude_deg": -33.53083094668232,
+      "longitude_deg": 138.20794186476155,
+      "elevation_m": null
+     },
+     "heading_deg": 134.11034891026102
+    },
+    {
+     "distance_km": 2895.8889724710316,
+     "point": {
+      "latitude_deg": -33.96208602509803,
+      "longitude_deg": 138.1800016176136,
+      "elevation_m": null
+     },
+     "heading_deg": 139.87996016786812
+    },
+    {
+     "distance_km": 2946.0001074627544,
+     "point": {
+      "latitude_deg": -34.35128550681441,
+      "longitude_deg": 138.288480603717,
+      "elevation_m": null
+     },
+     "heading_deg": 162.14149215010144
+    },
+    {
+     "distance_km": 2996.111242454478,
+     "point": {
+      "latitude_deg": -34.72213757702274,
+      "longitude_deg": 138.57891626915713,
+      "elevation_m": null
+     },
+     "heading_deg": 164.32839516208705
+    }
+   ],
+   "cloud_cover": {
+    "variable": "cloud_cover",
+    "unit": "percent",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 46.18101851851852,
+    "minimum": 0.0,
+    "maximum": 100.0,
+    "p10": 0.0,
+    "p25": 5.0,
+    "p50": 45.0,
+    "p75": 82.0,
+    "p90": 99.0,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -33.53083094668232,
+      "longitude_deg": 138.20794186476155,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "cloud_cover: pooled over all Port Augusta-Adelaide sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "ghi": {
+    "variable": "ghi",
+    "unit": "W/m2",
+    "n_samples": 13440,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 440.6979910714286,
+    "minimum": 22.0,
+    "maximum": 757.0,
+    "p10": 222.0,
+    "p25": 313.0,
+    "p50": 447.0,
+    "p75": 568.0,
+    "p90": 665.0,
+    "selection": "preceding-hour means wholly inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -33.53083094668232,
+      "longitude_deg": 138.20794186476155,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "ghi: pooled over all Port Augusta-Adelaide sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_speed_10m": {
+    "variable": "wind_speed_10m",
+    "unit": "m/s",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 4.077842078195039,
+    "minimum": 0.0,
+    "maximum": 13.777777778,
+    "p10": 1.5,
+    "p25": 2.444444444,
+    "p50": 3.833333333,
+    "p75": 5.333333333,
+    "p90": 7.055555556,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -33.53083094668232,
+      "longitude_deg": 138.20794186476155,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_speed_10m: pooled over all Port Augusta-Adelaide sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "tailwind_m_s": {
+    "variable": "tailwind_m_s",
+    "unit": "m/s",
+    "n_samples": 15120,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 1.2594819304437352,
+    "minimum": -8.102295125963268,
+    "maximum": 12.201994676038288,
+    "p10": -2.920283371289874,
+    "p25": -1.1144645368528865,
+    "p50": 1.201283082302168,
+    "p75": 3.5540884986529715,
+    "p90": 5.450171721148624,
+    "selection": "instantaneous steps inside 08:00-17:00 event time, route heading per point",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -33.53083094668232,
+      "longitude_deg": 138.20794186476155,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "tailwind_m_s: pooled over all Port Augusta-Adelaide sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "daily_ghi_energy": {
+    "variable": "daily_ghi_energy",
+    "unit": "kWh/m2",
+    "n_samples": 1680,
+    "n_years": 35,
+    "n_missing": 0,
+    "mean": 3.7943732142857147,
+    "minimum": 0.877,
+    "maximum": 5.102,
+    "p10": 2.6699,
+    "p25": 3.204,
+    "p50": 3.8680000000000003,
+    "p75": 4.56025,
+    "p90": 4.779,
+    "selection": "one value per point per complete event-time day (no gaps)",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -33.53083094668232,
+      "longitude_deg": 138.20794186476155,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "daily_ghi_energy: pooled over all Port Augusta-Adelaide sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   },
+   "wind_rose": {
+    "sectors": 16,
+    "sector_width_deg": 22.5,
+    "centres_deg": [
+     0.0,
+     22.5,
+     45.0,
+     67.5,
+     90.0,
+     112.5,
+     135.0,
+     157.5,
+     180.0,
+     202.5,
+     225.0,
+     247.5,
+     270.0,
+     292.5,
+     315.0,
+     337.5
+    ],
+    "frequency": [
+     0.11881450119079122,
+     0.07819528975919555,
+     0.06331039957660757,
+     0.032614448266737234,
+     0.031225191849695688,
+     0.026594337126223867,
+     0.018986504366234454,
+     0.02884360942048161,
+     0.056033342154009,
+     0.06933051071712093,
+     0.07812913469171738,
+     0.0653612066684308,
+     0.06999206139190262,
+     0.07627679280232866,
+     0.08017994178354063,
+     0.1061127282349828
+    ],
+    "mean_speed_m_s": [
+     4.676008413773947,
+     3.930156044364637,
+     3.284337629159875,
+     2.5050146495334706,
+     2.669314971786016,
+     2.8405196240771153,
+     2.358110723975608,
+     2.8931574923532115,
+     3.258854781611565,
+     3.551659245139315,
+     4.141358547370876,
+     4.764254385964578,
+     4.9439981096455545,
+     4.775344511900257,
+     4.609827649437287,
+     4.670251454703244
+    ],
+    "n_samples": 15116,
+    "n_years": 35,
+    "n_calm_excluded": 4,
+    "selection": "instantaneous steps inside 08:00-17:00 event time",
+    "provenance": {
+     "provider": "open-meteo",
+     "dataset": "archive",
+     "kind": "climatology",
+     "retrieved_at_utc": "2026-11-30T12:04:32.966741Z",
+     "valid_time_utc": null,
+     "observation_time_utc": null,
+     "model_name": "era5",
+     "model_version": null,
+     "model_init_time_utc": null,
+     "training_cutoff_utc": null,
+     "point": {
+      "latitude_deg": -33.53083094668232,
+      "longitude_deg": 138.20794186476155,
+      "elevation_m": null
+     },
+     "requested_point": null,
+     "spatial_resolution_km": 25.0,
+     "temporal_resolution_s": 3600.0,
+     "processing": "wind_direction_10m: pooled over all Port Augusta-Adelaide sample points, 22-29 Aug event time, 1991-2025; point = sample nearest the segment middle",
+     "license": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service licence",
+     "source_url": "https://archive-api.open-meteo.com/v1/archive",
+     "notes": "reanalysis climatology: not an observation and not a forecast for any day"
+    }
+   }
+  }
+ ]
+}
