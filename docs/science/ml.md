@@ -18,6 +18,11 @@ The output is a `WeatherSeries` with `provider="rwi"`, `dataset="ml-postprocess"
   - **holdout** = rows issued > cutoff;
   - rows issued before the cutoff but verifying after it are **dropped**, because their
     observation was not yet known at the cutoff.
+- Backfilled IFS runs (dataset `single-run`, ADR 0019) pair as if recorded at init + 12 h. Their
+  `source_id` is provider + model, the same as live-captured `ecmwf_ifs`, so a run captured both
+  live and by backfill yields two near-identical pairs. Weighting is slightly biased toward those
+  runs until the dataset becomes part of the source id; no BoM truth exists before 2026-11-02, so
+  earlier runs produce no pairs.
 - The manifest records `training_cutoff_utc` (the latest issue time in train) and the data window.
 
 ## 3. Features and target

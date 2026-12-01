@@ -113,6 +113,13 @@ flatter the model. The archive applies the rule in SQL (`value.retrieved_at_utc 
 in `coverage()["pairs"]`. Forecasts with no model init time (`dropped_no_init_time`) or init after valid
 (`dropped_negative_lead`) are also excluded and counted: lead time would otherwise be a guess.
 
+**Frozen runs (ADR 0019).** For series with dataset `single-run` (an exact named run from the Open-Meteo
+Single Runs API, normally backfilled long after the fact) the guard reads
+`min(retrieved_at_utc, model_init_time_utc + 12 h)` instead (`_RECORDED_SQL`). A named past run cannot
+have seen observations after its init, and 12 h is a conservative upper bound on when IFS output is
+public (observed latency 6.9 h). The stored `retrieved_at_utc` is still the real download time; only the
+pair's `forecast_recorded_at_utc` uses the effective time. Every other dataset keeps the strict rule.
+
 The guard uses the retrieval time **of each cell**, not of the series. This matters because a model run
 fetched again later is the same run (section 3): the later fetch adds cells, and a cell added after its own
 valid time must not inherit the earlier fetch's timestamp.

@@ -77,6 +77,14 @@ __all__ = [
 ]
 
 PROVIDER_NAME = "open-meteo"
+OPENMETEO_SINGLE_RUNS_URL = "https://single-runs-api.open-meteo.com/v1"
+"""Open-Meteo Single Runs API: one exact archived model run per request (``run=``)."""
+SINGLE_RUN_DATASET = "single-run"
+"""Dataset label of a frozen run fetched after the fact (ADR 0019, archive pairing rule)."""
+SINGLE_RUN_FIRST_INIT = datetime(2024, 3, 14, tzinfo=UTC)
+"""First ECMWF IFS HRES run the Single Runs API serves (Open-Meteo docs, 2026-12-01)."""
+MAX_SINGLE_RUN_HOURS = 360
+"""IFS HRES runs are served out to 15 days."""
 
 OPENMETEO_LICENSE = (
     "CC BY 4.0 (API data). Free API: non-commercial use only, fewer than 10,000 calls/day, "
@@ -180,6 +188,8 @@ _SPATIAL_RESOLUTION_KM: dict[tuple[str, str], float] = {
     ("archive", "era5_land"): 11.0,
     ("ensemble", "ecmwf_ifs025"): 25.0,
     ("ensemble", "gfs025"): 25.0,
+    ("single-run", "ecmwf_ifs"): 9.0,
+    ("single-run", "ecmwf_ifs025"): 25.0,
 }
 
 # Open-Meteo "Metadata API" directory per (dataset, models value). The directory
@@ -221,6 +231,7 @@ class OpenMeteoProvider(BaseProvider):
         archive_model: str = "ecmwf_ifs",
         ensemble_model: str = "ecmwf_ifs025",
         radiation_mode: RadiationMode = "preceding_hour_mean",
+        single_runs_url: str = OPENMETEO_SINGLE_RUNS_URL,
         **kwargs: Any,
     ) -> None:
         super().__init__(settings, **kwargs)
@@ -232,6 +243,7 @@ class OpenMeteoProvider(BaseProvider):
         self.archive_model = archive_model
         self.ensemble_model = ensemble_model
         self.radiation_mode = radiation_mode
+        self.single_runs_url = single_runs_url
 
     # -- capabilities ---------------------------------------------------------
 
@@ -239,7 +251,7 @@ class OpenMeteoProvider(BaseProvider):
     def capabilities(self) -> ProviderCapabilities:
         return ProviderCapabilities(
             provider=self.name,
-            datasets=("forecast", "archive", "ensemble"),
+            datasets=("forecast", "archive", "ensemble", SINGLE_RUN_DATASET),
             supports_observations=False,
             supports_forecast=True,
             supports_ensemble=True,
@@ -259,7 +271,8 @@ class OpenMeteoProvider(BaseProvider):
                 "interval is per model (1-6 h), see docs/science/providers.md. 'Supported' means "
                 "the name is accepted by the API; a given model may return null (-> MISSING) for "
                 "some variables, e.g. uv_index and visibility for several models. Archive: "
-                "fetch_analysis -> DataKind.ANALYSIS. Past limits: forecast ~90 d, ensemble 3 d."
+                "fetch_analysis -> DataKind.ANALYSIS. Past limits: forecast ~90 d, ensemble 3 d. "
+                "fetch_single_run serves one exact archived run (Single Runs API, run=)."
             ),
         )
 
@@ -285,6 +298,8 @@ class OpenMeteoProvider(BaseProvider):
             return self.settings.openmeteo_archive_url.rstrip("/") + "/archive"
         if dataset == "ensemble":
             return self.settings.openmeteo_ensemble_url.rstrip("/") + "/ensemble"
+        if dataset == SINGLE_RUN_DATASET:
+            return self.single_runs_url.rstrip("/") + "/forecast"
         raise ValueError(dataset)
 
     def _meta_url(self, directory: str) -> str:
@@ -360,6 +375,69 @@ class OpenMeteoProvider(BaseProvider):
             columns={v: self._api_name(v) for v in vars_},
             api_vars=api_vars,
         )
+
+    async def fetch_single_run(
+        self,
+        point: GeoPoint,
+        run_init: datetime,
+        variables: Sequence[str],
+        *,
+        models: str | None = None,
+        forecast_hours: int = 240,
+    ) -> WeatherSeries:
+        """One exact archived run (``DataKind.FORECAST``, dataset ``single-run``).
+
+        Returns the hourly steps from ``run_init`` to ``run_init + forecast_hours``
+        inclusive, with ``model_init_time_utc = run_init`` as requested from the Open-Meteo
+        Single Runs API. The run is frozen and downloaded after the fact; the archive pairs
+        it under the availability rule of ADR 0019, not by its download time.
+        """
+        model = models or "ecmwf_ifs"
+        self._check_model(model)
+        vars_ = self._check_variables(variables)
+        init = ensure_utc(run_init)
+        if init != floor_hour(init):
+            raise CapabilityNotSupportedError("open-meteo single runs start on the hour")
+        if init < SINGLE_RUN_FIRST_INIT:
+            raise CapabilityNotSupportedError(
+                f"open-meteo single runs start at {SINGLE_RUN_FIRST_INIT:%Y-%m-%d}"
+            )
+        if not 1 <= forecast_hours <= MAX_SINGLE_RUN_HOURS:
+            raise CapabilityNotSupportedError(
+                f"forecast_hours must be within 1..{MAX_SINGLE_RUN_HOURS}"
+            )
+        first, last = init, init + timedelta(hours=forecast_hours)
+        fetched, api_vars = await self._request_hourly(
+            SINGLE_RUN_DATASET,
+            point,
+            first,
+            last,
+            vars_,
+            model,
+            {"run": _fmt_hour(init), "start_hour": _fmt_hour(first), "end_hour": _fmt_hour(last)},
+            cache_extra={"run": _fmt_hour(init)},
+        )
+        series = self._series_from_fetch(
+            fetched,
+            dataset=SINGLE_RUN_DATASET,
+            kind=DataKind.FORECAST,
+            requested=point,
+            variables=vars_,
+            model=model,
+            first=first,
+            last=last,
+            columns={v: self._api_name(v) for v in vars_},
+            api_vars=api_vars,
+            run_init=init,
+        )
+        if series.steps[0].valid_time_utc != init:
+            # A run that does not start at its own init is not the run we asked for:
+            # refuse rather than archive it under a wrong init time.
+            raise ProviderUnavailableError(
+                f"open-meteo single run {_fmt_hour(init)}: first step is "
+                f"{_fmt_hour(series.steps[0].valid_time_utc)}, not the run's init"
+            )
+        return series
 
     async def fetch_observations(
         self, point: GeoPoint, window: TimeWindow, variables: Sequence[str]
@@ -520,6 +598,7 @@ class OpenMeteoProvider(BaseProvider):
         variables: list[str],
         model: str,
         window_params: Mapping[str, str],
+        cache_extra: Mapping[str, str] | None = None,
     ) -> tuple[FetchResult, list[str]]:
         url = self._url(dataset)
         api_vars = [self._api_name(v) for v in variables]
@@ -537,7 +616,11 @@ class OpenMeteoProvider(BaseProvider):
             point=point,
             window=TimeWindow(start_utc=first, end_utc=last),
             variables=variables,
-            extra={"models": model, "radiation_mode": self.radiation_mode},
+            extra={
+                "models": model,
+                "radiation_mode": self.radiation_mode,
+                **(cache_extra or {}),
+            },
         )
         kind = DataKind.FORECAST if dataset != "archive" else DataKind.ANALYSIS
 
@@ -640,6 +723,7 @@ class OpenMeteoProvider(BaseProvider):
         api_vars: list[str],
         member: str | None = None,
         dataset_endpoint: str | None = None,
+        run_init: datetime | None = None,
     ) -> WeatherSeries:
         endpoint = dataset_endpoint or dataset
         blob = fetched.payload
@@ -654,11 +738,18 @@ class OpenMeteoProvider(BaseProvider):
         diffs = [(b - a).total_seconds() for a, b in itertools.pairwise(times)]
         temporal_s = float(statistics.median(diffs)) if diffs else None
 
+        single_run = endpoint == SINGLE_RUN_DATASET
         try:
             returned = GeoPoint(
                 latitude_deg=float(data["latitude"]),
                 longitude_deg=float(data["longitude"]),
-                elevation_m=float(data["elevation"]) if data.get("elevation") is not None else None,
+                # The Single Runs API answers elevation 0.0 for every cell: not a real
+                # elevation, so it is stored as unknown rather than as sea level.
+                elevation_m=(
+                    float(data["elevation"])
+                    if data.get("elevation") is not None and not single_run
+                    else None
+                ),
             )
         except (ValidationError, ValueError) as exc:
             raise ProviderUnavailableError(f"open-meteo: invalid returned location: {exc}") from exc
@@ -691,7 +782,9 @@ class OpenMeteoProvider(BaseProvider):
                 )
             converters[v] = conv
 
-        init_time, init_note = self._model_init(blob, fetched.retrieved_at_utc, endpoint, model)
+        init_time, init_note = self._model_init(
+            blob, fetched.retrieved_at_utc, endpoint, model, run_init
+        )
         resolution_km = _SPATIAL_RESOLUTION_KM.get((endpoint, model))
         license_ = OPENMETEO_LICENSE
         source_url = str(blob.get("request_url", ""))
@@ -725,8 +818,12 @@ class OpenMeteoProvider(BaseProvider):
                 spatial_resolution_km=resolution_km,
                 temporal_resolution_s=temporal_s,
                 processing=(
-                    "nearest_grid_cell (cell_selection=land, 90 m DEM statistical downscaling "
-                    "to the returned elevation); unit conversion to canonical units"
+                    "nearest grid cell as served by the Open-Meteo Single Runs API (it returns "
+                    "elevation 0.0 m: no DEM downscaling, elevation stored as unknown); unit "
+                    "conversion to canonical units"
+                    if single_run
+                    else "nearest_grid_cell (cell_selection=land, 90 m DEM statistical "
+                    "downscaling to the returned elevation); unit conversion to canonical units"
                 ),
                 license=license_,
                 source_url=source_url,
@@ -766,7 +863,12 @@ class OpenMeteoProvider(BaseProvider):
             raise ProviderUnavailableError(f"open-meteo: inconsistent series: {exc}") from exc
 
     def _model_init(
-        self, blob: Mapping[str, Any], retrieved: datetime, endpoint: str, model: str
+        self,
+        blob: Mapping[str, Any],
+        retrieved: datetime,
+        endpoint: str,
+        model: str,
+        run_init: datetime | None = None,
     ) -> tuple[datetime | None, str]:
         """Model run time, only when it can be asserted safely.
 
@@ -777,6 +879,11 @@ class OpenMeteoProvider(BaseProvider):
         """
         if endpoint == "archive":
             return None, "archive data are not tied to a single model run"
+        if endpoint == SINGLE_RUN_DATASET and run_init is not None:
+            return run_init, (
+                "model_init_time_utc is the exact requested run (Open-Meteo Single Runs API "
+                f"run={_fmt_hour(run_init)}); frozen run downloaded after the fact, see ADR 0019"
+            )
         meta = blob.get("model_meta")
         if not meta:
             reason = blob.get("model_meta_error") or "metadata unavailable"

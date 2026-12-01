@@ -10,9 +10,12 @@ Guarantees
   would silently inflate measured skill - data leakage.
 * **Idempotent.** Re-recording the same retrieval writes nothing; see
   :meth:`SqliteArchive.record_series` for the exact identity.
-* **No leakage into pairs.** A forecast value is only paired when its
-  ``retrieved_at_utc`` is strictly before its ``valid_time_utc``; the rule is
-  applied in SQL and the number rejected is reported in :class:`PairsReport`.
+* **No leakage into pairs.** A forecast value is only paired when it was
+  recorded strictly before its ``valid_time_utc``; the rule is applied in SQL and
+  the number rejected is reported in :class:`PairsReport`. "Recorded" is
+  ``retrieved_at_utc``, except for a frozen single run downloaded after the fact
+  (``FROZEN_RUN_DATASETS``, ADR 0019), which counts as recorded at
+  ``min(retrieved_at_utc, model_init_time_utc + FROZEN_RUN_AVAILABLE_AFTER_S)``.
 * **Lazy and non-fatal.** Nothing touches the disk until first use, and every
   failure surfaces as an :class:`~rwi.archive.errors.ArchiveError`; callers wrap
   archive use in ``except ArchiveError`` so a broken archive never breaks a
@@ -63,6 +66,22 @@ _EPOCH: Final[datetime] = datetime(1970, 1, 1, tzinfo=UTC)
 _ONE_SECOND: Final[timedelta] = timedelta(seconds=1)
 _T_MIN: Final[int] = -(2**60)
 _T_MAX: Final[int] = 2**60
+
+FROZEN_RUN_DATASETS: Final[tuple[str, ...]] = ("single-run",)
+"""Series datasets that are an exact model run fetched after the fact (ADR 0019)."""
+FROZEN_RUN_AVAILABLE_AFTER_S: Final[int] = 12 * 3600
+"""A frozen run counts as recorded this long after its init (measured latency 6.9-9.5 h)."""
+
+# Effective "recorded at" of a value, in SQL: the real download time, or for a frozen
+# run with a known init the time the run was available live (ADR 0019). The archive
+# keeps the real retrieved_at_utc; only pairing and the leakage guard use this.
+_RECORDED_SQL: Final[str] = (
+    "(CASE WHEN s.dataset IN ("
+    + ", ".join(f"'{d}'" for d in FROZEN_RUN_DATASETS)
+    + ") AND s.model_init_time_utc IS NOT NULL "
+    "THEN MIN(v.retrieved_at_utc, s.model_init_time_utc + :frozen_after) "
+    "ELSE v.retrieved_at_utc END)"
+)
 _DAY_S: Final[int] = 86_400
 _QUALITY_SQL: Final[str] = ", ".join(f"'{q}'" for q in USABLE_QUALITY)
 _BUSY_TIMEOUT_S: Final[float] = 5.0
@@ -135,6 +154,7 @@ class _Match:
     provider: str
     model_name: str | None
     retrieved_s: int
+    """Effective recorded time (``_RECORDED_SQL``), not always the download time."""
     forecast_series_id: int
     observation_series_id: int
     forecast_xy: tuple[float, float, float | None]
@@ -571,7 +591,7 @@ class SqliteArchive:
     # exists to provide, and INDEXED BY makes a regression fail loudly.
     _FORECAST_SELECT: Final[str] = (
         "SELECT v.series_id, v.valid_time_utc, v.value, s.provider, s.model_name, "
-        "s.model_init_time_utc, v.retrieved_at_utc, s.latitude_deg, s.longitude_deg, "
+        f"s.model_init_time_utc, {_RECORDED_SQL}, s.latitude_deg, s.longitude_deg, "
         "s.elevation_m "
     )
     _FORECAST_FROM: Final[str] = (
@@ -584,8 +604,8 @@ class SqliteArchive:
         "AND (:model_name IS NULL OR s.model_name = :model_name) "
     )
     _FORECAST_ELIGIBLE: Final[str] = (
-        # THE LEAKAGE GUARD: strictly before the valid time, in SQL.
-        "AND v.retrieved_at_utc < v.valid_time_utc "
+        # THE LEAKAGE GUARD: recorded strictly before the valid time, in SQL (ADR 0019).
+        f"AND {_RECORDED_SQL} < v.valid_time_utc "
         "AND s.model_init_time_utc IS NOT NULL "
         "AND v.valid_time_utc >= s.model_init_time_utc "
         "AND (v.valid_time_utc - s.model_init_time_utc) >= :lead_lo "
@@ -604,10 +624,10 @@ class SqliteArchive:
     )
     _DROPPED_SQL: Final[str] = (
         "SELECT COUNT(*), "
-        "COALESCE(SUM(v.retrieved_at_utc >= v.valid_time_utc), 0), "
-        "COALESCE(SUM(v.retrieved_at_utc < v.valid_time_utc "
+        f"COALESCE(SUM({_RECORDED_SQL} >= v.valid_time_utc), 0), "
+        f"COALESCE(SUM({_RECORDED_SQL} < v.valid_time_utc "
         "AND s.model_init_time_utc IS NULL), 0), "
-        "COALESCE(SUM(v.retrieved_at_utc < v.valid_time_utc "
+        f"COALESCE(SUM({_RECORDED_SQL} < v.valid_time_utc "
         "AND s.model_init_time_utc IS NOT NULL "
         "AND v.valid_time_utc < s.model_init_time_utc), 0) "
     )
@@ -639,6 +659,7 @@ class SqliteArchive:
             "model_name": model_name,
             "lead_lo": lo,
             "lead_hi": hi,
+            "frozen_after": FROZEN_RUN_AVAILABLE_AFTER_S,
         }
 
     def explain_pairs(

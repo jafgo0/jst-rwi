@@ -23,11 +23,11 @@ def hours(n: float) -> timedelta:
 
 def _prov(
     kind: DataKind, provider: str, when: datetime, valid: datetime, point: GeoPoint,
-    model_name: str | None, init: datetime | None,
+    model_name: str | None, init: datetime | None, dataset: str | None = None,
 ) -> Provenance:
     return Provenance(
         provider=provider,
-        dataset="forecast" if kind is DataKind.FORECAST else "obs",
+        dataset=dataset or ("forecast" if kind is DataKind.FORECAST else "obs"),
         kind=kind,
         retrieved_at_utc=when,
         valid_time_utc=valid if kind is DataKind.FORECAST else None,
@@ -50,6 +50,7 @@ def forecast_series(
     model_name: str | None = "ecmwf_ifs025",
     quality: QualityFlag = QualityFlag.OK,
     license_: str | None = "CC-BY-4.0",
+    dataset: str = "forecast",
 ) -> WeatherSeries:
     """A forecast series. Defaults: initialised 6 h and retrieved 5 h before the first time."""
     first = valid_times[0]
@@ -62,7 +63,10 @@ def forecast_series(
             values={
                 variable: measured(
                     variable, v,
-                    _prov(DataKind.FORECAST, provider, retrieved, t, point, model_name, init),
+                    _prov(
+                        DataKind.FORECAST, provider, retrieved, t, point, model_name, init,
+                        dataset,
+                    ),
                     quality=quality,
                 )
             },
@@ -73,7 +77,7 @@ def forecast_series(
         point=point,
         requested_point=point,
         provider=provider,
-        dataset="forecast",
+        dataset=dataset,
         kind=DataKind.FORECAST,
         model_name=model_name,
         model_version="1",

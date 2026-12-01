@@ -292,7 +292,11 @@ The forecast, archive and ensemble responses contain exactly: `latitude`, `longi
 * The exact, auditable alternative is the **Single Runs API** (`single-runs-api.open-meteo.com/v1/forecast?...&run=2026-11-01T12:00`),
   which returns one named run (VERIFIED responds on the free host; ECMWF IFS from March 2024, other models from
   2026-04-02; it returned `elevation 0.0`, i.e. no DEM downscaling, so values differ from the normal endpoint).
-  Not implemented; recommended if lead-time-aware verification becomes a requirement.
+  Implemented as `OpenMeteoProvider.fetch_single_run` (dataset `single-run`, ADR 0019) for backfilling
+  archived IFS runs with `scripts/backfill_ifs_runs.py`. The init time is the requested `run`, not a
+  metadata guess; a response whose first step is not that init is refused. Elevation is stored as unknown.
+  Not verified live: whether `start_hour`/`end_hour` are honoured together with `run=` (the code
+  refuses the response if the first step is wrong, so a mismatch fails loudly rather than mislabels).
 * Data latency observed in the metadata on 2026-11-01 (one snapshot, init -> available on the API):
   `ecmwf_ifs` 12 UTC run 6.9 h; `ecmwf_ifs025` 7.8 h; `ecmwf_aifs025_single` 5.6 h; `ncep_gfs013` 5.5 h;
   `ecmwf_ifs025_ensemble` (06 UTC run) 9.5 h; `ncep_gefs025` 5.7 h. So a forecast fetched at 22:30 UTC was
