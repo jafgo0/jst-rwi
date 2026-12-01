@@ -882,7 +882,11 @@ class ForecastObservationPair(BaseModel):
         description="observation time minus forecast valid time; non-zero means a tolerance match"
     )
     forecast_recorded_at_utc: datetime = Field(
-        description="when the forecast was archived; must precede valid_time_utc"
+        description=(
+            "when the forecast was known: the archive time, or for a frozen named run "
+            "(dataset 'single-run', ADR 0019) min(archive time, init + 12 h); "
+            "must precede valid_time_utc"
+        )
     )
 
     @model_validator(mode="after")
