@@ -116,9 +116,9 @@ class PairsReport:
     """What one pair query considered, dropped and emitted (counts of forecast values).
 
     ``candidates`` is every forecast value in scope (variable, period, provider,
-    model, usable quality). It splits into the three ``dropped_*`` buckets, the
-    ``eligible`` values, and - within ``eligible`` - ``unmatched`` (no observation
-    inside the tolerances) and ``emitted``.
+    model, usable quality). It splits into the three SQL-side ``dropped_*`` buckets and
+    the ``eligible`` values; ``eligible`` splits into ``unmatched`` (no observation
+    inside the tolerances), ``dropped_duplicate_run`` and ``emitted``.
     """
 
     variable: str
@@ -131,6 +131,9 @@ class PairsReport:
     """Model initialisation time after the valid time: inconsistent provenance."""
     eligible: int = 0
     unmatched: int = 0
+    dropped_duplicate_run: int = 0
+    """Frozen-run copy (ADR 0019) of a value the live capture also archived: the live
+    copy, with its real download time, is the one scored."""
     emitted: int = 0
 
 
@@ -592,7 +595,7 @@ class SqliteArchive:
     _FORECAST_SELECT: Final[str] = (
         "SELECT v.series_id, v.valid_time_utc, v.value, s.provider, s.model_name, "
         f"s.model_init_time_utc, {_RECORDED_SQL}, s.latitude_deg, s.longitude_deg, "
-        "s.elevation_m "
+        "s.elevation_m, s.dataset "
     )
     _FORECAST_FROM: Final[str] = (
         "FROM value AS v INDEXED BY idx_value_variable_time "
@@ -718,10 +721,11 @@ class SqliteArchive:
 
         distance_cache: dict[tuple[float, ...], float] = {}
         matches: list[_Match] = []
+        frozen: list[bool] = []
         eligible = 0
         unmatched = 0
-        for fsid, t, fval, prov, mname, init, retrieved, flat, flon, felev in conn.execute(
-            self._forecast_query(), params
+        for fsid, t, fval, prov, mname, init, retrieved, flat, flon, felev, dataset in (
+            conn.execute(self._forecast_query(), params)
         ):
             eligible += 1
             lo = bisect_left(obs_times, t - max_time_offset_s)
@@ -764,6 +768,8 @@ class SqliteArchive:
                     offset_s=obs_times[i] - t,
                 )
             )
+            frozen.append(dataset in FROZEN_RUN_DATASETS)
+        matches, duplicates = self._drop_duplicate_runs(matches, frozen)
         report = PairsReport(
             variable=variable,
             candidates=int(total),
@@ -772,9 +778,32 @@ class SqliteArchive:
             dropped_negative_lead=int(neg),
             eligible=eligible,
             unmatched=unmatched,
+            dropped_duplicate_run=duplicates,
             emitted=len(matches),
         )
         return matches, report
+
+    @staticmethod
+    def _drop_duplicate_runs(
+        matches: list[_Match], frozen: Sequence[bool]
+    ) -> tuple[list[_Match], int]:
+        """Drop frozen-run matches that a live copy of the same run already scores.
+
+        The same (provider, model, init, valid time) paired with the same observation
+        is one forecast, archived twice when the live capture and the single-run
+        backfill (ADR 0019) both fetched that run. The live copy is kept: its recorded
+        time is the real download, not the 12 h availability rule.
+        """
+        if not any(frozen):
+            return matches, 0
+
+        def key(m: _Match) -> tuple[str, str | None, int, int, int]:
+            return (m.provider, m.model_name, m.valid_s - m.lead_s, m.valid_s,
+                    m.observation_series_id)
+
+        live = {key(m) for m, f in zip(matches, frozen, strict=True) if not f}
+        kept = [m for m, f in zip(matches, frozen, strict=True) if not (f and key(m) in live)]
+        return kept, len(matches) - len(kept)
 
     @staticmethod
     def _build_pairs(variable: str, matches: Sequence[_Match]) -> list[ForecastObservationPair]:
@@ -911,6 +940,7 @@ class SqliteArchive:
             "dropped_recorded_after_valid": 0,
             "dropped_no_init_time": 0,
             "dropped_negative_lead": 0,
+            "dropped_duplicate_run": 0,
             "unmatched_forecasts": 0,
         }
         per: dict[str, dict[str, int]] = {}
@@ -932,6 +962,7 @@ class SqliteArchive:
             totals["dropped_recorded_after_valid"] += rep.dropped_recorded_after_valid
             totals["dropped_no_init_time"] += rep.dropped_no_init_time
             totals["dropped_negative_lead"] += rep.dropped_negative_lead
+            totals["dropped_duplicate_run"] += rep.dropped_duplicate_run
             totals["unmatched_forecasts"] += rep.unmatched
         return {
             **totals,

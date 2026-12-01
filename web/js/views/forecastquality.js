@@ -104,6 +104,7 @@ export function pairsExplanation(coverage) {
   if (p.dropped_no_init_time > 0) lines.push(h("li", null, h("b", null, `${n0(p.dropped_no_init_time)} can never be scored`), ": their model does not publish a run time, so the lead time is unknown. This is a documented limitation (docs/science/capture.md), not a fault."));
   if (p.dropped_recorded_after_valid > 0) lines.push(h("li", null, h("b", null, `${n0(p.dropped_recorded_after_valid)} were excluded by the leakage guard`), ": they were recorded after the time they predict, and a forecast made after the fact is not a forecast."));
   if (p.dropped_negative_lead > 0) lines.push(h("li", null, h("b", null, `${n0(p.dropped_negative_lead)} had a negative lead time`), " and were excluded."));
+  if (p.dropped_duplicate_run > 0) lines.push(h("li", null, h("b", null, `${n0(p.dropped_duplicate_run)} were duplicates`), ": the same run archived live and by backfill (ADR 0019); the live copy was scored."));
   const head = p.pair_count > 0 ? `${n0(p.pair_count)} forecast/observation pair(s) are scoreable.` : "No forecast has been scored yet.";
   return h("div", { class: "state", style: { marginTop: "8px", borderColor: "var(--k-forecast)" } }, h("h3", null, head),
     h("div", { class: "note", style: { marginBottom: "4px" } }, `Of ${n0(p.forecast_values_considered)} archived forecast values considered (pairing within ${fmtNum((p.max_separation_m ?? 0) / 1000, 0)} km and ${fmtDuration(p.max_time_offset_s)} of an observation):`),

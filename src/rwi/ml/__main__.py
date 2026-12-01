@@ -139,18 +139,32 @@ def _parser() -> argparse.ArgumentParser:
     return p
 
 
-def _pairs(archive: Path | None, variable: str) -> TruthPairs:
+def _pairs(archive: Path | None, variable: str) -> tuple[TruthPairs, Path]:
+    """Truth pairs for ``variable`` and the archive file they were read from."""
     from rwi.archive.store import SqliteArchive, open_archive
 
     store = SqliteArchive(archive, read_only=True) if archive else open_archive()
-    return truth_pairs(store, variable)
+    return truth_pairs(store, variable), store.path
 
 
-def _target_kind(truth: TruthPairs, cutoff_utc: datetime, requested: str | None) -> TargetKind:
+def _target_kind(
+    truth: TruthPairs,
+    cutoff_utc: datetime,
+    requested: str | None,
+    archive_path: Path | None = None,
+) -> TargetKind:
     """Target kind of the training rows; ``requested`` must agree with it."""
     train = truth.known_at(cutoff_utc)
     if not train.pairs:
-        raise MlUnavailableError(f"{truth.variable}: no truth rows at or before {cutoff_utc}")
+        where = (
+            f" (archive {archive_path.resolve()} holds {len(truth.pairs)} truth row(s) in "
+            "total; pass --archive before the subcommand to read another file)"
+            if archive_path is not None
+            else ""
+        )
+        raise MlUnavailableError(
+            f"{truth.variable}: no truth rows at or before {cutoff_utc}{where}"
+        )
     derived = train.target_kind
     if requested is not None and requested != derived:
         raise MlUnavailableError(
@@ -172,14 +186,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "n_train": m.n_train, "calibrated": m.calibrated, "metrics": m.metrics,
                 }))
             return 0
-        truth = _pairs(args.archive, args.variable)
+        truth, archive_path = _pairs(args.archive, args.variable)
         pairs = list(truth.pairs)
         if args.command == "retrain":
             manifest, rows = retrain(
                 pairs,
                 variable=args.variable,
                 cutoff_utc=args.cutoff,
-                target_kind=_target_kind(truth, args.cutoff, args.target_kind),
+                target_kind=_target_kind(truth, args.cutoff, args.target_kind, archive_path),
                 models_dir=args.models_dir,
                 num_boost_round=args.rounds,
             )

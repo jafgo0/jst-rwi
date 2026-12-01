@@ -79,6 +79,7 @@ function pairsWhy(coverage) {
   if (p.dropped_no_init_time > 0) li.push(h("li", null, h("b", null, `${n0(p.dropped_no_init_time)} kan aldrig poängsättas`), ": modellen publicerar ingen körtid, så ledtiden är okänd (docs/science/capture.md)."));
   if (p.dropped_recorded_after_valid > 0) li.push(h("li", null, h("b", null, `${n0(p.dropped_recorded_after_valid)} uteslöts av läckageskyddet`), ": de sparades efter tiden de förutsäger."));
   if (p.dropped_negative_lead > 0) li.push(h("li", null, h("b", null, `${n0(p.dropped_negative_lead)} hade negativ ledtid`), " och uteslöts."));
+  if (p.dropped_duplicate_run > 0) li.push(h("li", null, h("b", null, `${n0(p.dropped_duplicate_run)} var dubbletter`), ": samma körning hämtad både live och via backfill (ADR 0019); live-kopian poängsattes."));
   return h("div", null,
     h("div", { class: "note" }, `${n0(p.pair_count)} par av ${n0(p.forecast_values_considered)} prövade prognosvärden (inom ${fmtNum((p.max_separation_m ?? 0) / 1000, 0)} km och ${fmtNum((p.max_time_offset_s ?? 0) / 60, 0)} min från en observation).`),
     li.length ? h("ul", { class: "plain" }, li) : h("div", { class: "note" }, "API:t angav inga uteslutningsorsaker."));

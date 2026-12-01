@@ -33,7 +33,8 @@ def test_empty_archive_returns_zeros_and_empty_lists(tmp_path: Path) -> None:
     assert isinstance(cov["file_size_bytes"], int) and cov["file_size_bytes"] > 0
     assert cov["pairs"] == {
         "pair_count": 0, "forecast_values_considered": 0, "dropped_recorded_after_valid": 0,
-        "dropped_no_init_time": 0, "dropped_negative_lead": 0, "unmatched_forecasts": 0,
+        "dropped_no_init_time": 0, "dropped_negative_lead": 0, "dropped_duplicate_run": 0,
+        "unmatched_forecasts": 0,
         "max_separation_m": 50_000.0, "max_time_offset_s": 1800.0,
     }
 

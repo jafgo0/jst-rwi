@@ -2,6 +2,7 @@
 
 import math
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -218,3 +219,5 @@ def test_cli_target_kind_is_derived_and_checked() -> None:
         _target_kind(truth, cutoff, "telemetry")
     with pytest.raises(MlUnavailableError, match="no truth rows"):
         _target_kind(truth, T - timedelta(days=1), None)
+    with pytest.raises(MlUnavailableError, match=r"rwi\.sqlite3 holds 2 truth row"):
+        _target_kind(truth, T - timedelta(days=1), None, Path("data/archive/rwi.sqlite3"))

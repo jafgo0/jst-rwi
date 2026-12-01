@@ -8,6 +8,7 @@ from pathlib import Path
 from test_archive_support import T0, forecast_series, new_archive, observation_series
 
 from rwi.archive.store import FROZEN_RUN_AVAILABLE_AFTER_S, FROZEN_RUN_DATASETS
+from rwi.core.geo import GeoPoint
 from rwi.providers.openmeteo import SINGLE_RUN_DATASET
 
 INIT = T0 - timedelta(hours=24)
@@ -87,3 +88,53 @@ def test_a_frozen_run_downloaded_live_keeps_its_earlier_download_time(tmp_path: 
     assert sorted(p.valid_time_utc for p in pairs) == [VALID[1], VALID[2], VALID[3]]
     assert {p.forecast_recorded_at_utc for p in pairs} == {early}
     assert report.dropped_recorded_after_valid == 1
+
+
+def _seed_live_and_frozen(archive, *, live_model: str) -> None:  # type: ignore[no-untyped-def]
+    """Live capture got valid times 0-2 of the run; the backfill got all four."""
+    archive.record_series(observation_series(times=VALID))
+    archive.record_series(
+        forecast_series(
+            valid_times=VALID[:3],
+            init=INIT,
+            retrieved=INIT + timedelta(hours=7),
+            model_name=live_model,
+        )
+    )
+    archive.record_series(
+        forecast_series(
+            valid_times=VALID,
+            value=11.0,
+            init=INIT,
+            retrieved=LATE,
+            model_name="ecmwf_ifs",
+            dataset=SINGLE_RUN_DATASET,
+            point=GeoPoint(latitude_deg=-12.5, longitude_deg=130.875),  # the API's grid cell
+        )
+    )
+
+
+def test_a_run_both_captured_live_and_backfilled_is_scored_once(tmp_path: Path) -> None:
+    with new_archive(tmp_path) as archive:
+        _seed_live_and_frozen(archive, live_model="ecmwf_ifs")
+        pairs, report = archive.pairs_with_report(variable="wind_speed_10m")
+
+    by_time = {p.valid_time_utc: p for p in pairs}
+    assert sorted(by_time) == [VALID[1], VALID[2], VALID[3]]
+    assert len(pairs) == 3
+    # The overlap keeps the live copy (real download time); the lead the live capture
+    # never had comes from the backfill.
+    assert by_time[VALID[2]].forecast_value == 10.0
+    assert by_time[VALID[2]].forecast_recorded_at_utc == INIT + timedelta(hours=7)
+    assert by_time[VALID[3]].forecast_value == 11.0
+    assert report.dropped_duplicate_run == 1
+    assert report.eligible == report.unmatched + report.dropped_duplicate_run + report.emitted
+
+
+def test_a_different_model_is_not_a_duplicate(tmp_path: Path) -> None:
+    with new_archive(tmp_path) as archive:
+        _seed_live_and_frozen(archive, live_model="ecmwf_ifs025")
+        pairs, report = archive.pairs_with_report(variable="wind_speed_10m")
+
+    assert report.dropped_duplicate_run == 0
+    assert len(pairs) == 4

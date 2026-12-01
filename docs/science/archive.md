@@ -120,6 +120,12 @@ have seen observations after its init, and 12 h is a conservative upper bound on
 public (observed latency 6.9 h). The stored `retrieved_at_utc` is still the real download time; only the
 pair's `forecast_recorded_at_utc` uses the effective time. Every other dataset keeps the strict rule.
 
+A run the live capture also archived is then present twice, at slightly different grid points. After
+matching, a frozen-run pair is dropped when a non-frozen pair has the same provider, model, init, valid
+time and observation series; the live copy (real download time) is the one scored, and the count is
+`PairsReport.dropped_duplicate_run` (`coverage()["pairs"]["dropped_duplicate_run"]`). Frozen leads with no
+live copy are kept.
+
 The guard uses the retrieval time **of each cell**, not of the series. This matters because a model run
 fetched again later is the same run (section 3): the later fetch adds cells, and a cell added after its own
 valid time must not inherit the earlier fetch's timestamp.
