@@ -19,6 +19,7 @@ Verification levels used below:
 | Open-Meteo forecast / ensemble API | Free tier, **non-commercial only**; paid tiers for commercial use (prices not stated on the pages read) | Data CC BY 4.0, attribution required | Primary phase-1 candidate. Team status as "non-commercial" must be confirmed. | READ |
 | ECMWF open data (IFS, AIFS) | Free | CC BY 4.0 plus ECMWF terms; commercial use allowed with attribution | Direct GRIB access is a later upgrade path; heavier engineering. | READ |
 | BoM (Australian Bureau of Meteorology) | Anonymous FTP free but **not for commercial use**; Registered User Services carry fees; commercial licence separate | Default BoM copyright / Express Licence Agreement / Data Licence Agreement | Authoritative local observations and NWP, but licensing path needs a human decision. | SNIPPET (403) |
+| NOAA NCEI GHCNh (hourly station history; successor to ISD, retired 2026-07-31) | Free, no key | NOAA, no warranty; Australian rows are BoM reports, so BoM copyright applies | Historical station truth (temperature, dew point, wind, gusts, cloud) for ML training and verification from 2024. No irradiance. Not used live (ADR 0020). | READ |
 | Himawari-8/9 (JMA) via NOAA on AWS | Free, no account | JMA data, openly distributed by NOAA, attribution requested | Satellite imagery source for Phase 5 nowcasting. | READ |
 
 ## 2. Open-Meteo

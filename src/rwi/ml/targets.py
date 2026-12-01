@@ -17,12 +17,12 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Protocol, cast
 
 from rwi.contracts import ForecastObservationPair, WeatherStep
 from rwi.core.timebase import ensure_utc
 from rwi.core.wind import met_to_uv
-from rwi.ml.artifacts import TargetKind
+from rwi.ml.artifacts import TARGET_KINDS, TargetKind
 
 __all__ = [
     "BOM_PROVIDER",
@@ -43,19 +43,23 @@ __all__ = [
 ONBOARD_PROVIDER = "jst-onboard"
 #: Observation provider of BoM stations (`rwi.providers.bom.PROVIDER_NAME`).
 BOM_PROVIDER = "bom"
+#: Observation provider of NOAA GHCNh station history (`rwi.providers.ghcnh.PROVIDER_NAME`).
+GHCNH_PROVIDER = "noaa-ghcnh"
 UV_VARIABLES: tuple[str, str] = ("wind_u_10m", "wind_v_10m")
 _SPEED, _DIRECTION = "wind_speed_10m", "wind_direction_10m"
 
-#: Truth sources per variable, highest priority first (ADR 0011 §3). Anything not
-#: listed is verified against BoM only.
+#: Truth sources per variable, highest priority first (ADR 0011 §3, ADR 0020). Anything
+#: not listed is verified against BoM, then GHCNh. GHCNh carries no irradiance.
 TRUTH_PRIORITY: Mapping[str, tuple[str, ...]] = {
     "ghi": (ONBOARD_PROVIDER, BOM_PROVIDER),
-    "temperature_2m": (ONBOARD_PROVIDER, BOM_PROVIDER),
+    "temperature_2m": (ONBOARD_PROVIDER, BOM_PROVIDER, GHCNH_PROVIDER),
 }
-_DEFAULT_PRIORITY: tuple[str, ...] = (BOM_PROVIDER,)
+_DEFAULT_PRIORITY: tuple[str, ...] = (BOM_PROVIDER, GHCNH_PROVIDER)
+#: provider -> target-kind component, in the order the components are joined
 _KIND_OF_PROVIDER: Mapping[str, str] = {
     ONBOARD_PROVIDER: "telemetry",
     BOM_PROVIDER: "bom_observation",
+    GHCNH_PROVIDER: "ghcnh_observation",
 }
 
 
@@ -112,15 +116,17 @@ def truth_priority(variable: str) -> tuple[str, ...]:
 
 
 def target_kind_for(sources: Mapping[str, int]) -> TargetKind:
-    """``telemetry``, ``bom_observation`` or ``telemetry+bom_observation`` for a source mix."""
-    kinds = {_KIND_OF_PROVIDER[p] for p, n in sources.items() if n > 0}
-    if not kinds:
+    """The kinds present in a source mix joined by ``+`` in a fixed order (ADR 0020)."""
+    present = {p for p, n in sources.items() if n > 0}
+    if not present:
         raise ValueError("no truth rows: cannot name a target kind")
-    if kinds == {"telemetry"}:
-        return "telemetry"
-    if kinds == {"bom_observation"}:
-        return "bom_observation"
-    return "telemetry+bom_observation"
+    unknown = present - set(_KIND_OF_PROVIDER)
+    if unknown:
+        raise ValueError(f"no target kind for truth source(s) {sorted(unknown)}")
+    kind = "+".join(k for p, k in _KIND_OF_PROVIDER.items() if p in present)
+    if kind not in TARGET_KINDS:
+        raise ValueError(f"{kind} is not a TargetKind")
+    return cast(TargetKind, kind)
 
 
 def _forecast_key(p: ForecastObservationPair) -> tuple[object, ...]:
@@ -168,14 +174,20 @@ def truth_pairs(store: PairSource, variable: str) -> TruthPairs:
     direction = _prioritised(
         (src, store.pairs(variable=_DIRECTION, observation_provider=src)) for src in priority
     )
-    # u/v only join speed and direction observed by the same source.
+    # u/v only join speed and direction observed by the same source; a forecast value that
+    # pairs with several sources keeps the first, as for every other variable.
     sources: list[str] = []
     chosen: list[ForecastObservationPair] = []
+    seen: set[tuple[object, ...]] = set()
     for src in priority:
         u, v = uv_pairs([p for s, p in speed if s == src], [p for s, p in direction if s == src])
-        picked = u if variable == UV_VARIABLES[0] else v
-        chosen.extend(picked)
-        sources.extend(src for _ in picked)
+        for p in u if variable == UV_VARIABLES[0] else v:
+            key = _forecast_key(p)
+            if key in seen:
+                continue
+            seen.add(key)
+            chosen.append(p)
+            sources.append(src)
     order = sorted(range(len(chosen)), key=lambda i: ensure_utc(chosen[i].valid_time_utc))
     return TruthPairs(variable, tuple(chosen[i] for i in order), tuple(sources[i] for i in order))
 

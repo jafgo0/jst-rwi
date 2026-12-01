@@ -23,8 +23,9 @@ The output is a `WeatherSeries` with `provider="rwi"`, `dataset="ml-postprocess"
   series) sees the same code the backfilled rows trained under. A run captured both live and by
   backfill is paired once: the archive drops the frozen copy where a live copy of the same run
   scores the same observation (`PairsReport.dropped_duplicate_run`) and keeps the frozen leads the
-  live capture never had (48-240 h). No BoM truth exists before 2026-11-02, so earlier runs produce
-  no pairs.
+  live capture never had (48-240 h). No BoM truth exists before 2026-11-02. Earlier runs are
+  paired against NOAA GHCNh station history once `scripts/backfill_ghcnh_obs.py` has filled the
+  archive (ADR 0020): temperature, dew point, wind and cloud only, never GHI.
 - The manifest records `training_cutoff_utc` (the latest issue time in train) and the data window.
 
 ## 3. Features and target
@@ -93,9 +94,14 @@ extrapolated. Night irradiance steps are always emitted as 0.
   from speed and direction through `rwi.core.wind.met_to_uv`, both on the forecast
   side and on the observation side (`rwi.ml.targets`).
 - Truth priority (`TRUTH_PRIORITY`): ghi and temperature_2m use on-board first
-  (EKO ML-01 / Airmar), then BoM. All other variables use BoM only, and u/v follow
-  wind_speed. Each pair is labelled with the provider it was queried for, and the
-  manifest's `target_kind` names the truth. BSRN is deferred.
+  (EKO ML-01 / Airmar), then BoM. temperature_2m then falls back to NOAA GHCNh. All
+  other station variables use BoM, then GHCNh (ADR 0020). ghi never uses GHCNh, which
+  has no irradiance. u/v follow wind_speed. The first source in the order wins for
+  each forecast value, so BoM and GHCNh at the same station never double-count a pair.
+  Each pair is labelled with the provider it was queried for, and the manifest's
+  `target_kind` names the truth. That name is the sources that are present, joined
+  with `+` in the order telemetry, bom_observation, ghcnh_observation; for example
+  `bom_observation+ghcnh_observation`. BSRN is deferred.
 - Head- and crosswind: these are never trained. `rwi.ml.bands.box_projection_bands`
   projects the P10/P90 corners of u and v onto the route heading and keeps the
   extremes. The result covers at least the u-v rectangle, so `interval_probability`

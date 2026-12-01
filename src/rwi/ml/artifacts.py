@@ -38,14 +38,22 @@ TargetKind = Literal[
     "bom_one_minute",
     "era5_analysis",
     "bom_observation",
+    "ghcnh_observation",
     "telemetry+bom_observation",
+    "telemetry+ghcnh_observation",
+    "bom_observation+ghcnh_observation",
+    "telemetry+bom_observation+ghcnh_observation",
 ]
 TARGET_KINDS: tuple[str, ...] = (
     "telemetry",
     "bom_one_minute",
     "era5_analysis",
     "bom_observation",
+    "ghcnh_observation",
     "telemetry+bom_observation",
+    "telemetry+ghcnh_observation",
+    "bom_observation+ghcnh_observation",
+    "telemetry+bom_observation+ghcnh_observation",
 )
 _FILES = {q: f"q{round(q * 100):02d}.txt" for q in QUANTILES}
 

@@ -14,6 +14,7 @@ from rwi.ml.__main__ import _target_kind
 from rwi.ml.quantile import MlUnavailableError
 from rwi.ml.targets import (
     BOM_PROVIDER,
+    GHCNH_PROVIDER,
     ONBOARD_PROVIDER,
     TruthPairs,
     latest_cutoff,
@@ -70,11 +71,11 @@ class FakeStore:
 
 def test_priority_per_variable() -> None:
     assert truth_priority("ghi") == (ONBOARD_PROVIDER, BOM_PROVIDER)
-    assert truth_priority("temperature_2m") == (ONBOARD_PROVIDER, BOM_PROVIDER)
+    assert truth_priority("temperature_2m") == (ONBOARD_PROVIDER, BOM_PROVIDER, GHCNH_PROVIDER)
     # Airmar wind is sensor height, never 10 m truth.
     for wind in ("wind_speed_10m", "wind_u_10m", "wind_v_10m"):
-        assert truth_priority(wind) == (BOM_PROVIDER,)
-    assert truth_priority("cloud_cover") == (BOM_PROVIDER,)
+        assert truth_priority(wind) == (BOM_PROVIDER, GHCNH_PROVIDER)
+    assert truth_priority("cloud_cover") == (BOM_PROVIDER, GHCNH_PROVIDER)
 
 
 def test_onboard_wins_and_bom_fills_the_rest() -> None:
@@ -101,6 +102,61 @@ def test_target_kind_for_each_mix() -> None:
     assert target_kind_for({BOM_PROVIDER: 1, ONBOARD_PROVIDER: 2}) == "telemetry+bom_observation"
     with pytest.raises(ValueError, match="no truth rows"):
         target_kind_for({})
+
+
+def test_target_kind_for_ghcnh_mixes_join_in_fixed_order() -> None:
+    assert target_kind_for({GHCNH_PROVIDER: 2}) == "ghcnh_observation"
+    assert target_kind_for({GHCNH_PROVIDER: 1, BOM_PROVIDER: 1}) == (
+        "bom_observation+ghcnh_observation"
+    )
+    assert target_kind_for({GHCNH_PROVIDER: 1, ONBOARD_PROVIDER: 1}) == (
+        "telemetry+ghcnh_observation"
+    )
+    assert target_kind_for({GHCNH_PROVIDER: 1, BOM_PROVIDER: 1, ONBOARD_PROVIDER: 1}) == (
+        "telemetry+bom_observation+ghcnh_observation"
+    )
+    with pytest.raises(ValueError, match="no target kind"):
+        target_kind_for({"jst-airmar": 1})
+
+
+def test_ghcnh_is_truth_after_bom_but_never_for_ghi() -> None:
+    assert truth_priority("temperature_2m") == (ONBOARD_PROVIDER, BOM_PROVIDER, GHCNH_PROVIDER)
+    assert truth_priority("wind_speed_10m") == (BOM_PROVIDER, GHCNH_PROVIDER)
+    assert GHCNH_PROVIDER not in truth_priority("ghi")
+
+
+def test_bom_wins_over_ghcnh_for_the_same_forecast_value() -> None:
+    store = FakeStore(
+        {
+            ("temperature_2m", BOM_PROVIDER): [_pair("temperature_2m", 30.0, 29.0, hour=1)],
+            ("temperature_2m", GHCNH_PROVIDER): [
+                _pair("temperature_2m", 25.0, 24.5, hour=0),  # 2024 backfill: GHCNh only
+                _pair("temperature_2m", 30.0, 28.8, hour=1),  # loses to BoM
+            ],
+        }
+    )
+    truth = truth_pairs(store, "temperature_2m")
+    assert [p.observed_value for p in truth.pairs] == [24.5, 29.0]
+    assert truth.sources == {GHCNH_PROVIDER: 1, BOM_PROVIDER: 1}
+    assert truth.target_kind == "bom_observation+ghcnh_observation"
+
+
+def test_uv_keeps_one_source_per_forecast_value() -> None:
+    def rows(obs_speed: float) -> dict[str, list[ForecastObservationPair]]:
+        return {
+            "wind_speed_10m": [_pair("wind_speed_10m", 10.0, obs_speed)],
+            "wind_direction_10m": [_pair("wind_direction_10m", 0.0, 0.0)],
+        }
+
+    bom, ghcnh = rows(9.0), rows(7.0)
+    store = FakeStore(
+        {(v, BOM_PROVIDER): r for v, r in bom.items()}
+        | {(v, GHCNH_PROVIDER): r for v, r in ghcnh.items()}
+    )
+    truth = truth_pairs(store, "wind_v_10m")
+    [p] = truth.pairs
+    assert p.observed_value == pytest.approx(-9.0)
+    assert truth.pair_sources == (BOM_PROVIDER,)
 
 
 def test_known_at_keeps_only_training_rows() -> None:

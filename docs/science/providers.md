@@ -231,6 +231,37 @@ attempt; with a plain, honest `User-Agent` (`jst-rwi/0.1 (...)`) they returned 2
 * A CSV without the required columns is refused as `ProviderUnavailableError`. An unparseable row is rejected and counted in `rows_rejected`.
 * Recorded fixture: `tests/fixtures/firms/j1_viirs_c2_aus_nz_24h_route_trimmed.csv`.
 
+### 2.5 NOAA GHCNh (`GhcnhProvider`, provider name `noaa-ghcnh`; ADR 0020)
+
+Historical station truth, used for ML training and verification only. It is **not** in the
+registry, so live capture and fallback never call it.
+
+| Call | Returns | Endpoint |
+|---|---|---|
+| `fetch_observations(position, start, end, variables)` | `WeatherSeries`, dataset `ghcnh-hourly`, `kind=OBSERVATION` | `.../hourly/access/by-year/<YYYY>/psv/GHCNh_<STATION>_<YYYY>.psv` |
+
+* GHCNh is NCEI's successor to ISD ("Global Hourly"), which was retired on 2026-07-31.
+  There is one PSV file per station and year. It is free, needs no key and is updated daily.
+* Stations (`GHCNH_STATIONS`, taken from `ghcnh-station-list.csv`): Darwin Airport, Katherine,
+  Tindal, Tennant Creek, Alice Springs, Coober Pedy, Port Augusta, Adelaide Airport and Kent
+  Town.
+  * The nearest station within 100 km is used.
+  * Beyond that, the provider raises `CapabilityNotSupportedError`; there is no fallback to a
+    farther station.
+* Variables: `temperature_2m`, `dew_point_2m`, `wind_speed_10m`, `wind_direction_10m`,
+  `wind_gusts_10m` and `cloud_cover`. There is no irradiance.
+* QC: a value carrying a failing QC code is rejected (stored as `None`, quality flagged), not
+  repaired.
+* Cloud cover comes only from the SYNOP total-cover code. METAR sky layers are not summed,
+  because they overlap.
+* A 404 for a station-year, or a window with no reports, raises `NoReportsError` (a
+  `ProviderUnavailableError`). The backfill counts it as `empty`, not as a failure.
+* Cache TTL: 30 days for a finished year, 6 h for the current year.
+* Licence: the Australian rows are BoM reports redistributed by NOAA. They are internal-use
+  truth under the same terms as the BoM feed (§2.2) and are not for public display.
+* Backfill: `scripts/backfill_ghcnh_obs.py` (`rwi.capture.backfill.backfill_observations`).
+  It fetches one window per (site, year) and checkpoints only finished whole years.
+
 ---
 
 ## 3. Fallback policy (`registry.fetch_with_fallback`)
@@ -255,7 +286,8 @@ attempt; with a plain, honest `User-Agent` (`jst-rwi/0.1 (...)`) they returned 2
 
 Consequence today: forecast -> Open-Meteo only; observation -> BoM only (within 100 km of a configured
 station); analysis -> Open-Meteo only. There is no second forecast provider, so "fallback" for forecasts
-means "serve cache or fail".
+means "serve cache or fail". NOAA GHCNh (§2.5) is deliberately absent from the registry: it is
+history for training and verification, not a live observation fallback.
 
 ---
 
