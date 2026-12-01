@@ -41,6 +41,9 @@ ml = [
     "xarray>=2024.10",
     "cfgrib>=0.9.14",
     "eccodes>=2.37",
+    # The C library eccodes loads. Its wheel requires it, but PyPI's index metadata does
+    # not list it, so uv.lock dropped it and Linux CI got eccodes without libeccodes.
+    "eccodeslib>=2.37; platform_system != 'Windows'",
     "lightgbm>=4.5",
 ]
 
